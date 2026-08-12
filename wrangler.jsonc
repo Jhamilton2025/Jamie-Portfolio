@@ -1,0 +1,9 @@
+{
+  // Static-asset Worker. There is no Worker script and no build step:
+  // Cloudflare uploads everything in ./public/ and serves it directly.
+  "name": "jamie-portfolio",
+  "compatibility_date": "2026-08-12",
+  "assets": {
+    "directory": "./public/"
+  }
+}
