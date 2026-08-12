@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Protocol &amp; Inventory Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;450;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#132029; --ink-soft:#3A4B56; --muted:#6A7A85;
+    --paper:#FBFCFD; --surface:#EEF5F6; --surface-2:#E4EFF1;
+    --line:#D8E4E7; --teal:#0E7490; --teal-deep:#0B5261;
+    --green:#1F9D73; --pulse:#D64545; --amber:#B8791C;
+    --maxw:1180px;
+    --display:'Space Grotesk',sans-serif; --body:'Inter',sans-serif; --mono:'IBM Plex Mono',monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:var(--body);color:var(--ink);background:var(--paper);line-height:1.55;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px}
+  a{color:inherit}
+  button{font:inherit;cursor:pointer}
+  input,select,textarea{font:inherit;color:inherit}
+  .eyebrow{font-family:var(--mono);font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--teal);font-weight:500}
+  .mono{font-family:var(--mono)}
+  .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+  /* header + nav */
+  header.top{position:sticky;top:0;z-index:30;background:rgba(251,252,253,.9);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;height:60px}
+  .mark{font-family:var(--mono);font-weight:600;font-size:.85rem;letter-spacing:.04em;white-space:nowrap}
+  .mark b{color:var(--teal)}
+  .nav{display:flex;flex-wrap:wrap;gap:2px}
+  .nav button{font-family:var(--mono);font-size:.75rem;letter-spacing:.03em;background:none;border:none;color:var(--ink-soft);padding:7px 11px;border-radius:7px}
+  .nav button:hover{background:var(--surface);color:var(--teal-deep)}
+  .nav button.on{background:var(--surface-2);color:var(--teal-deep);font-weight:600}
+  .nav .pip{display:inline-block;min-width:16px;padding:0 4px;margin-left:6px;border-radius:8px;background:var(--pulse);color:#fff;font-size:.62rem;line-height:16px;text-align:center;vertical-align:1px}
+  .searchbox{flex:1;max-width:280px;position:relative}
+  .searchbox input{width:100%;padding:8px 10px 8px 30px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font-size:.85rem}
+  .searchbox::before{content:"⌕";position:absolute;left:10px;top:5px;color:var(--muted);font-size:1rem}
+  @media(max-width:860px){.top .wrap{height:auto;padding-top:10px;padding-bottom:10px;flex-wrap:wrap}.searchbox{max-width:none;order:3;flex-basis:100%}}
+
+  /* page furniture */
+  main{padding:28px 0 80px}
+  .phead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+  .phead h1{font-family:var(--display);font-weight:600;font-size:1.65rem;letter-spacing:-.01em;margin-top:6px}
+  .phead p{color:var(--muted);font-size:.92rem;margin-top:4px}
+  .actions{display:flex;gap:8px;flex-wrap:wrap}
+
+  .btn{font-family:var(--mono);font-size:.78rem;letter-spacing:.02em;text-decoration:none;padding:9px 14px;border-radius:8px;border:1px solid var(--teal);color:var(--teal-deep);background:none;transition:.16s;white-space:nowrap}
+  .btn:hover{background:var(--surface)}
+  .btn.solid{background:var(--teal);color:#fff;border-color:var(--teal)}
+  .btn.solid:hover{background:var(--teal-deep);border-color:var(--teal-deep)}
+  .btn.quiet{border-color:var(--line);color:var(--ink-soft)}
+  .btn.quiet:hover{background:var(--surface)}
+  .btn.danger{border-color:#E6B7B7;color:var(--pulse)}
+  .btn.danger:hover{background:#FBF0F0}
+  .btn.sm{padding:5px 9px;font-size:.7rem;border-radius:6px}
+
+  /* vitals / stat strip */
+  .vitals{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:24px}
+  .vital{background:var(--paper);padding:18px}
+  .vital .v{font-family:var(--display);font-weight:700;font-size:1.7rem;color:var(--teal-deep);line-height:1;font-variant-numeric:tabular-nums}
+  .vital .v.warn{color:var(--pulse)}
+  .vital .v.good{color:var(--green)}
+  .vital .lab{font-family:var(--mono);font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:9px}
+  .vital .sub{font-size:.78rem;color:var(--muted);margin-top:3px}
+  @media(max-width:820px){.vitals{grid-template-columns:repeat(2,1fr)}}
+
+  /* ECG signature */
+  .ecg{height:44px;width:100%;overflow:hidden;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:linear-gradient(var(--surface),var(--paper));margin-bottom:24px}
+  .ecg svg{display:block;width:100%;height:100%}
+  .ecg path{fill:none;stroke:var(--pulse);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:1400;stroke-dashoffset:1400;animation:trace 5s linear infinite}
+  @keyframes trace{to{stroke-dashoffset:0}}
+
+  /* panels + tables */
+  .panel{border:1px solid var(--line);border-radius:14px;background:var(--paper);overflow:hidden;margin-bottom:20px}
+  .panel > h2{font-family:var(--display);font-weight:600;font-size:1.02rem;padding:15px 18px;border-bottom:1px solid var(--line);background:linear-gradient(135deg,var(--surface),var(--surface-2));display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .panel > h2 .count{font-family:var(--mono);font-size:.7rem;color:var(--teal-deep);font-weight:500;letter-spacing:.06em}
+  .panel .body{padding:18px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  @media(max-width:900px){.grid2{grid-template-columns:1fr}}
+
+  table{width:100%;border-collapse:collapse;font-size:.9rem}
+  th{font-family:var(--mono);font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--teal);font-weight:500;text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--surface);white-space:nowrap}
+  td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+  tbody tr:last-child td{border-bottom:none}
+  tbody tr.click{cursor:pointer}
+  tbody tr.click:hover{background:var(--surface)}
+  td.r,th.r{text-align:right}
+  .tw{overflow-x:auto}
+  .name{font-weight:600}
+  .sub{color:var(--muted);font-size:.78rem}
+
+  .chip{display:inline-block;font-family:var(--mono);font-size:.66rem;letter-spacing:.04em;background:var(--surface);border:1px solid var(--line);color:var(--teal-deep);padding:3px 8px;border-radius:6px;white-space:nowrap}
+  .chip.teal{background:#E2F1F5;border-color:#BEDDE5}
+  .chip.green{background:#E6F5EF;border-color:#BFE5D6;color:#116B4E}
+  .chip.amber{background:#FBF2E2;border-color:#EBD9B4;color:#8A5A11}
+  .chip.red{background:#FBEBEB;border-color:#EFC9C9;color:#A82F2F}
+  .chip.grey{color:var(--muted)}
+
+  /* report rows (patient detail) */
+  .report{display:grid;grid-template-columns:132px 1fr}
+  .report .k{font-family:var(--mono);font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;color:var(--teal);padding:14px 16px;border-bottom:1px solid var(--line);border-right:1px solid var(--line)}
+  .report .v{padding:14px 18px;border-bottom:1px solid var(--line);color:var(--ink-soft)}
+  .report .v strong{color:var(--ink);font-weight:600}
+  .report > div:nth-last-child(-n+2){border-bottom:none}
+  @media(max-width:640px){.report{grid-template-columns:1fr}.report .k{border-right:none;padding-bottom:2px}.report .v{padding-top:4px}}
+
+  /* cycle strip — signature element */
+  .cyc{margin-top:8px}
+  .cyc .track{position:relative;height:22px;border:1px solid var(--line);border-radius:5px;background:repeating-linear-gradient(90deg,var(--surface) 0 1px,transparent 1px 100%);background-size:calc(100% / 28) 100%;overflow:hidden}
+  .cyc .fill{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#CDE7EC,#9FD2DC);border-right:2px solid var(--teal)}
+  .cyc .fill.over{background:linear-gradient(90deg,#F6D9D9,#EFBDBD);border-right-color:var(--pulse)}
+  .cyc .fill.soon{background:linear-gradient(90deg,#F8ECD4,#F0DBAE);border-right-color:var(--amber)}
+  .cyc .bw{position:absolute;top:0;bottom:0;width:2px;background:var(--pulse);opacity:.55}
+  .cyc .lab{display:flex;justify-content:space-between;gap:8px;font-family:var(--mono);font-size:.68rem;color:var(--muted);margin-top:5px}
+  .cyc .lab b{color:var(--ink-soft);font-weight:500}
+
+  /* bar chart */
+  .chart{display:flex;align-items:flex-end;gap:6px;height:170px;padding:0 2px}
+  .chart .col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;height:100%}
+  .chart .bar{width:100%;background:linear-gradient(180deg,#7FC4D2,var(--teal));border-radius:4px 4px 0 0;min-height:2px;transition:height .4s ease}
+  .chart .bl{font-family:var(--mono);font-size:.6rem;color:var(--muted);letter-spacing:.02em}
+  .chart .bar.future{background:repeating-linear-gradient(45deg,var(--surface) 0 4px,var(--surface-2) 4px 8px);border:1px solid var(--line);border-bottom:none}
+  .chart .bl.future{opacity:.45}
+  .chart .bv{font-family:var(--mono);font-size:.62rem;color:var(--teal-deep)}
+
+  /* forms */
+  .field{margin-bottom:14px}
+  .field label{display:block;font-family:var(--mono);font-size:.67rem;letter-spacing:.08em;text-transform:uppercase;color:var(--teal);margin-bottom:5px}
+  .field input,.field select,.field textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font-size:.92rem}
+  .field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--teal)}
+  .field textarea{min-height:70px;resize:vertical}
+  .f2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .f3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+  @media(max-width:600px){.f2,.f3{grid-template-columns:1fr}}
+  .hint{font-size:.76rem;color:var(--muted);margin-top:4px}
+
+  /* modal */
+  .scrim{position:fixed;inset:0;background:rgba(19,32,41,.42);backdrop-filter:blur(2px);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto}
+  .modal{background:var(--paper);border:1px solid var(--line);border-radius:16px;width:100%;max-width:620px;box-shadow:0 20px 60px rgba(19,32,41,.22)}
+  .modal.wide{max-width:860px}
+  .modal h3{font-family:var(--display);font-weight:600;font-size:1.15rem;padding:18px 22px;border-bottom:1px solid var(--line);background:linear-gradient(135deg,var(--surface),var(--surface-2));border-radius:15px 15px 0 0;display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .modal .mbody{padding:22px}
+  .modal .mfoot{padding:14px 22px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px;background:var(--surface);border-radius:0 0 15px 15px;flex-wrap:wrap}
+  .x{background:none;border:none;font-size:1.3rem;line-height:1;color:var(--muted);padding:2px 6px;border-radius:6px}
+  .x:hover{background:var(--surface-2);color:var(--ink)}
+
+  .empty{padding:38px 20px;text-align:center;color:var(--muted)}
+  .empty p{margin-bottom:14px;font-size:.94rem}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:#DCE7EA;font-family:var(--mono);font-size:.78rem;padding:11px 18px;border-radius:9px;z-index:80;box-shadow:0 8px 24px rgba(19,32,41,.3);animation:pop .25s ease}
+  @keyframes pop{from{opacity:0;transform:translate(-50%,8px)}}
+
+  .lines td{padding:7px 8px}
+  .lines input,.lines select{padding:7px 8px;border:1px solid var(--line);border-radius:6px;font-size:.85rem;width:100%}
+  .totrow{display:flex;justify-content:space-between;padding:6px 0;font-size:.9rem;color:var(--ink-soft)}
+  .totrow.big{border-top:1px solid var(--line);margin-top:8px;padding-top:12px;font-family:var(--display);font-weight:600;font-size:1.2rem;color:var(--ink)}
+
+  :focus-visible{outline:2px solid var(--teal);outline-offset:2px;border-radius:4px}
+  @media(prefers-reduced-motion:reduce){.ecg path{animation:none;stroke-dashoffset:0}*{transition:none!important}}
+  /* alerts, filters, print sheet */
+  .nag{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+    border:1px solid #EBD9B4;background:#FBF6EA;color:#7A5210;border-radius:11px;padding:12px 16px;margin-bottom:20px;font-size:.88rem}
+  .fbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--line);background:var(--surface)}
+  .fbar select,.fbar input{padding:6px 9px;border:1px solid var(--line);border-radius:7px;background:var(--paper);font-size:.82rem}
+  .fbar label{font-family:var(--mono);font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--teal)}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .seg button{background:var(--paper);border:none;padding:6px 12px;font-family:var(--mono);font-size:.72rem;color:var(--ink-soft)}
+  .seg button.on{background:var(--surface-2);color:var(--teal-deep);font-weight:600}
+  .toast button{background:none;border:1px solid #4B6270;color:#9FD2DC;font-family:var(--mono);font-size:.72rem;
+    padding:3px 9px;border-radius:6px;margin-left:12px}
+  .toast button:hover{background:#1B2C36}
+  .wk{display:grid;grid-template-columns:120px 1fr;border-bottom:1px solid var(--line)}
+  .wk:last-child{border-bottom:none}
+  .wk .when{padding:14px 16px;border-right:1px solid var(--line);background:var(--surface)}
+  .wk .when b{display:block;font-family:var(--display);font-weight:600;font-size:.95rem}
+  .wk .when span{font-family:var(--mono);font-size:.66rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .wk .items{padding:6px 0}
+  .ev{display:flex;align-items:center;gap:12px;padding:9px 16px;flex-wrap:wrap}
+  .ev .d{font-family:var(--mono);font-size:.72rem;color:var(--muted);min-width:52px}
+  .ev .who{font-weight:600;font-size:.92rem}
+  .ev .what{color:var(--ink-soft);font-size:.88rem}
+  .ev .sp{flex:1}
+  #printArea{display:none}
+  .sheet-doc{font-size:.92rem}
+  .sheet-doc h1{font-family:var(--display);font-size:1.5rem;margin-bottom:2px}
+  .sheet-doc .meta{font-family:var(--mono);font-size:.72rem;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-bottom:18px}
+  .sheet-doc table{margin-bottom:18px;border:1px solid #bbb}
+  .sheet-doc .foot{font-size:.78rem;color:var(--muted);border-top:1px solid #bbb;padding-top:10px}
+  @media print{
+    header.top,.actions,.ecg,.btn,#modalRoot,.fbar,.nag{display:none!important}
+    body{background:#fff}
+    .panel{break-inside:avoid;border-color:#bbb}
+    body.sheet main{display:none!important}
+    body.sheet #printArea{display:block!important}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="mark" id="brand">PEPTIDE<b>·</b>RX</div>
+    <div class="searchbox"><input id="q" type="search" placeholder="Search patients, peptides…  (press /)" autocomplete="off"></div>
+    <nav class="nav" id="nav"></nav>
+  </div>
+</header>
+
+<main><div class="wrap" id="view"></div></main>
+<div class="wrap" id="printArea"></div>
+<div id="modalRoot"></div>
+
+<script>
+/* ============================================================
+   PROTOCOL & INVENTORY TRACKER  —  data + state
+   ============================================================ */
+const KEY = 'peptiderx:v1';
+let db = null;
+let route = 'today';
+let query = '';
+
+const uid   = () => Math.random().toString(36).slice(2,10);
+const today = () => new Date().toISOString().slice(0,10);
+function addDays(iso,n){ const d=new Date(iso+'T00:00:00'); d.setDate(d.getDate()+n); return d.toISOString().slice(0,10); }
+function daysUntil(iso){ if(!iso) return null; return Math.round((new Date(iso+'T00:00:00') - new Date(today()+'T00:00:00'))/86400000); }
+function fmtD(iso){ if(!iso) return '—'; const d=new Date(iso+'T00:00:00'); return d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}); }
+function fmtDShort(iso){ if(!iso) return '—'; const d=new Date(iso+'T00:00:00'); return d.toLocaleDateString(undefined,{month:'short',day:'numeric'}); }
+const money = n => '$' + (Number(n)||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const money0 = n => '$' + Math.round(Number(n)||0).toLocaleString();
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
+
+/* ---------- storage (window.storage first, localStorage as offline fallback) ---------- */
+const Store = {
+  async get(){
+    if (window.storage) { try { const r = await window.storage.get(KEY); if (r && r.value) return JSON.parse(r.value); } catch(e){} }
+    try { const v = localStorage.getItem(KEY); if (v) return JSON.parse(v); } catch(e){}
+    return null;
+  },
+  async set(data){
+    const s = JSON.stringify(data);
+    if (window.storage) { try { await window.storage.set(KEY, s); return true; } catch(e){} }
+    try { localStorage.setItem(KEY, s); return true; } catch(e){ return false; }
+  }
+};
+let saveTimer = null;
+function save(){ clearTimeout(saveTimer); saveTimer = setTimeout(()=>Store.set(db), 120); }
+
+/* ---------- seed ---------- */
+function seed(){
+  const T = (name,pct)=>({id:uid(),name,pct});
+  const tiers = [ T('Standard',0), T('Law enforcement',15), T('Fire / EMS',15), T('Military / veteran',15), T('Healthcare worker',10) ];
+  const P = (name,category,vial,cost,price,cycleDays,bwDays)=>({id:uid(),name,category,vial,cost,price,cycleDays,bwDays,stock:0,reorder:3,notes:'',active:true});
+  return {
+    meta:{ clinic:'Demo Practice', version:1, defaultBwDays:90 },
+    tiers,
+    peptides:[
+      P('BPC-157','Repair / recovery','5 mg vial',28,150,30,90),
+      P('TB-500','Repair / recovery','5 mg vial',42,195,30,90),
+      P('CJC-1295 / Ipamorelin','Growth hormone','5 mg blend vial',48,225,30,90),
+      P('Sermorelin','Growth hormone','9 mg vial',38,180,30,90),
+      P('Semaglutide','Weight management','5 mg vial',65,299,28,90),
+      P('Tirzepatide','Weight management','10 mg vial',110,449,28,90),
+      P('NAD+','Longevity','500 mg vial',55,250,30,180),
+      P('Glutathione','Longevity','2000 mg vial',30,140,30,180)
+    ],
+    patients:[], protocols:[], sales:[], stockLog:[]
+  };
+}
+
+/* ---------- lookups ---------- */
+const pt  = id => db.patients.find(p=>p.id===id);
+const pep = id => db.peptides.find(p=>p.id===id);
+const tier= id => db.tiers.find(t=>t.id===id) || db.tiers[0];
+const tierPct = p => { const t = p && p.tierId ? tier(p.tierId) : null; return t ? num(t.pct) : 0; };
+const activeProtocols = pid => db.protocols.filter(x=>x.patientId===pid && x.status==='active');
+const patientSales = pid => db.sales.filter(s=>s.patientId===pid).sort((a,b)=>b.date.localeCompare(a.date));
+
+function saleTotal(s){ return s.items.reduce((t,i)=> t + i.qty*i.unitPrice*(1-num(i.discountPct)/100), 0); }
+function saleCost(s){ return s.items.reduce((t,i)=> t + i.qty*num(i.cost), 0); }
+function saleList(s){ return s.items.map(i=>{ const p=pep(i.peptideId); return (p?p.name:'Item') + (i.qty>1?' ×'+i.qty:''); }).join(', '); }
+function lifetimeSpend(pid){ return patientSales(pid).reduce((t,s)=>t+saleTotal(s),0); }
+
+function nextRefill(pr){ return addDays(pr.lastFill || pr.startDate, num(pr.cycleDays)||30); }
+function bwInterval(p){
+  const ap = activeProtocols(p.id).map(pr=>pep(pr.peptideId)).filter(Boolean).map(x=>num(x.bwDays)||90);
+  return ap.length ? Math.min(...ap) : num(db.meta.defaultBwDays)||90;
+}
+function nextBloodwork(p){ return p.lastBloodwork ? addDays(p.lastBloodwork, bwInterval(p)) : null; }
+
+/* due lists */
+function refillsDue(windowDays=14){
+  const out=[];
+  db.protocols.filter(pr=>pr.status==='active').forEach(pr=>{
+    const p = pt(pr.patientId); if(!p) return;
+    const d = daysUntil(nextRefill(pr));
+    if (d <= windowDays && d >= -21) out.push({protocol:pr, patient:p, peptide:pep(pr.peptideId), due:nextRefill(pr), days:d});
+  });
+  return out.sort((a,b)=>a.days-b.days);
+}
+function bloodworkDue(windowDays=14){
+  return db.patients.filter(p=>p.status!=='inactive' && activeProtocols(p.id).length)
+    .map(p=>({patient:p, due:nextBloodwork(p), days: p.lastBloodwork ? daysUntil(nextBloodwork(p)) : -9999}))
+    .filter(x=> x.days <= windowDays)
+    .sort((a,b)=>a.days-b.days);
+}
+const lowStock = () => db.peptides.filter(p=>p.active && num(p.stock) <= num(p.reorder));
+
+/* ---------- money owed, recurring revenue, retention ---------- */
+const salePaid = s => s.paid !== false;
+const saleFulfilled = s => s.fulfilled !== false;
+const unpaidSales = () => db.sales.filter(s=>!salePaid(s));
+const outstanding = () => unpaidSales().reduce((t,s)=>t+saleTotal(s),0);
+const unfulfilled = () => db.sales.filter(s=>!saleFulfilled(s));
+
+function protoMonthly(pr){
+  const p = pep(pr.peptideId); if (!p) return 0;
+  const price = num(p.price) * (1 - tierPct(pt(pr.patientId))/100);
+  return price * (30.44 / (num(pr.cycleDays)||30));
+}
+const mrr = () => db.protocols.filter(pr=>pr.status==='active').reduce((t,pr)=>t+protoMonthly(pr),0);
+
+/* every refill date falling inside the next N days, with its expected value */
+function upcoming(days){
+  const out = [];
+  db.protocols.filter(pr=>pr.status==='active').forEach(pr=>{
+    const p = pt(pr.patientId); if (!p) return;
+    const cycle = num(pr.cycleDays)||30;
+    let due = nextRefill(pr), guard = 0;
+    while (daysUntil(due) <= days && guard++ < 24){
+      if (daysUntil(due) >= -21){
+        const pp = pep(pr.peptideId);
+        out.push({date:due, type:'refill', patient:p, protocol:pr, peptide:pp,
+          value: pp ? num(pp.price)*(1-tierPct(p)/100) : 0});
+      }
+      due = addDays(due, cycle);
+    }
+  });
+  db.patients.forEach(p=>{
+    if (!activeProtocols(p.id).length) return;
+    const bw = nextBloodwork(p);
+    if (bw && daysUntil(bw) <= days) out.push({date:bw, type:'labs', patient:p, value:0});
+  });
+  return out.sort((a,b)=>a.date.localeCompare(b.date));
+}
+const projected = days => upcoming(days).filter(x=>x.type==='refill' && daysUntil(x.date)>=0).reduce((t,x)=>t+x.value,0);
+
+function lapsed(){
+  return db.protocols.filter(pr=>pr.status==='active' && daysUntil(nextRefill(pr)) < -21)
+    .map(pr=>({protocol:pr, patient:pt(pr.patientId), peptide:pep(pr.peptideId), days:-daysUntil(nextRefill(pr))}))
+    .filter(x=>x.patient).sort((a,b)=>b.days-a.days);
+}
+function repeatRate(){
+  const buyers = [...new Set(db.sales.map(s=>s.patientId))];
+  if (!buyers.length) return 0;
+  return buyers.filter(id=>db.sales.filter(s=>s.patientId===id).length>1).length / buyers.length * 100;
+}
+function backupAge(){ return db.meta.lastBackup ? -daysUntil(db.meta.lastBackup) : null; }
+
+/* ---------- toast ---------- */
+function toast(msg, actionLabel, fn){
+  document.querySelectorAll('.toast').forEach(t=>t.remove());
+  const el=document.createElement('div'); el.className='toast';
+  el.innerHTML = esc(msg) + (actionLabel ? ' <button type="button">'+esc(actionLabel)+'</button>' : '');
+  const b = el.querySelector('button'); if (fn && b) b.onclick = ()=>{ fn(); el.remove(); };
+  document.body.appendChild(el); setTimeout(()=>el.remove(), actionLabel?7000:2400);
+}
+/* snapshot-based undo — wraps any destructive change */
+function withUndo(label, fn){
+  const snap = JSON.stringify(db);
+  fn(); save(); render();
+  toast(label, 'Undo', ()=>{ db = JSON.parse(snap); save(); render(); toast('Restored'); });
+}
+function copyText(txt){
+  const ta=document.createElement('textarea'); ta.value=txt; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); toast('Copied to clipboard'); }catch(e){ toast('Copy failed'); }
+  ta.remove();
+}
+
+/* ---------- status helpers ---------- */
+function dueChip(days){
+  if (days === -9999) return '<span class="chip red">No labs on file</span>';
+  if (days < 0)  return '<span class="chip red">'+Math.abs(days)+'d overdue</span>';
+  if (days === 0) return '<span class="chip amber">Due today</span>';
+  if (days <= 7) return '<span class="chip amber">In '+days+'d</span>';
+  return '<span class="chip">In '+days+'d</span>';
+}
+function cycleStrip(pr){
+  const cycle = num(pr.cycleDays)||30;
+  const start = pr.lastFill || pr.startDate;
+  const elapsed = Math.max(0, -daysUntil(start));
+  const dueIso = nextRefill(pr);
+  const left = daysUntil(dueIso);
+  const pct = Math.max(2, Math.min(100, (elapsed/cycle)*100));
+  const cls = left < 0 ? 'over' : (left <= 7 ? 'soon' : '');
+  const p = pt(pr.patientId);
+  const bwIso = p ? nextBloodwork(p) : null;
+  let bwMark = '';
+  if (bwIso){ const rel = ((elapsed + daysUntil(bwIso)) / cycle) * 100;
+    if (rel>=0 && rel<=100) bwMark = '<span class="bw" style="left:'+rel.toFixed(1)+'%" title="Bloodwork due '+fmtDShort(bwIso)+'"></span>'; }
+  return '<div class="cyc"><div class="track"><span class="fill '+cls+'" style="width:'+pct.toFixed(1)+'%"></span>'+bwMark+'</div>'+
+    '<div class="lab"><span>Day <b>'+Math.min(elapsed,cycle)+'</b> of '+cycle+'</span>'+
+    '<span>'+(left<0? 'Refill <b>'+Math.abs(left)+'d overdue</b>' : 'Refill <b>'+fmtDShort(dueIso)+'</b>')+'</span></div></div>';
+}
+
+/* ============================================================
+   ROUTER + NAV
+   ============================================================ */
+const PAGES = ['today','schedule','patients','peptides','sales','inventory','revenue','settings'];
+const LABEL = {today:'Today',schedule:'Schedule',patients:'Patients',peptides:'Peptides',sales:'Sales',inventory:'Inventory',revenue:'Revenue',settings:'Settings'};
+
+function renderNav(){
+  const dueCount = refillsDue(0).length + bloodworkDue(0).length;
+  const low = lowStock().length;
+  document.getElementById('nav').innerHTML = PAGES.map(p=>{
+    let pip='';
+    if (p==='today' && dueCount) pip = '<span class="pip">'+dueCount+'</span>';
+    if (p==='inventory' && low) pip = '<span class="pip">'+low+'</span>';
+    if (p==='sales' && unpaidSales().length) pip = '<span class="pip">'+unpaidSales().length+'</span>';
+    return '<button data-nav="'+p+'" class="'+(route===p?'on':'')+'">'+LABEL[p]+pip+'</button>';
+  }).join('');
+  document.getElementById('brand').innerHTML = esc(db.meta.clinic || 'Demo Practice').toUpperCase().replace(/\s/g,'<b>·</b>');
+}
+function go(r){ route = r; query=''; document.getElementById('q').value=''; render(); window.scrollTo(0,0); }
+function render(){
+  renderNav();
+  document.getElementById('view').innerHTML = ({
+    today:pageToday, schedule:pageSchedule, patients:pagePatients, peptides:pagePeptides,
+    sales:pageSales, inventory:pageInventory, revenue:pageRevenue, settings:pageSettings
+  })[route]();
+}
+
+/* ============================================================
+   PAGE — TODAY
+   ============================================================ */
+function pageToday(){
+  const m = today().slice(0,7);
+  const mtd = db.sales.filter(s=>s.date.startsWith(m));
+  const rev = mtd.reduce((t,s)=>t+saleTotal(s),0);
+  const profit = mtd.reduce((t,s)=>t+saleTotal(s)-saleCost(s),0);
+  const active = db.patients.filter(p=>p.status!=='inactive' && activeProtocols(p.id).length).length;
+  const refills = refillsDue(14);
+  const labs = bloodworkDue(14);
+  const low = lowStock();
+  const owed = outstanding();
+  const late = lapsed();
+  const pending = unfulfilled();
+
+  const ecg = '<div class="ecg" aria-hidden="true"><svg viewBox="0 0 1400 44" preserveAspectRatio="none"><path d="M0,22 L360,22 L380,22 L392,6 L404,38 L416,22 L520,22 L536,22 L548,15 L556,22 L700,22 L720,22 L732,5 L744,40 L756,22 L880,22 L900,22 L912,15 L920,22 L1080,22 L1100,22 L1112,6 L1124,38 L1136,22 L1400,22"/></svg></div>';
+
+  const age = backupAge();
+  const nag = (db.sales.length || db.patients.length) && (age === null || age > 14)
+    ? '<div class="nag"><span><strong>'+(age===null?'You haven\u2019t backed up yet.':'Last backup was '+age+' days ago.')+'</strong> Everything lives on this device \u2014 a cleared browser wipes it.</span><button class="btn sm" data-act="backup">Download backup</button></div>' : '';
+
+  const vitals = '<div class="vitals">'+
+    '<div class="vital"><div class="v">'+money0(rev)+'</div><div class="lab">Revenue this month</div><div class="sub">'+mtd.length+' order'+(mtd.length===1?'':'s')+'</div></div>'+
+    '<div class="vital"><div class="v good">'+money0(profit)+'</div><div class="lab">Gross profit</div><div class="sub">after product cost</div></div>'+
+    '<div class="vital"><div class="v">'+active+'</div><div class="lab">Patients on protocol</div><div class="sub">'+money0(mrr())+'/mo recurring</div></div>'+
+    '<div class="vital"><div class="v '+(owed?'warn':'')+'">'+money0(owed)+'</div><div class="lab">Unpaid</div><div class="sub">'+unpaidSales().length+' open invoice'+(unpaidSales().length===1?'':'s')+'</div></div>'+
+    '<div class="vital"><div class="v '+(low.length?'warn':'')+'">'+low.length+'</div><div class="lab">Low on stock</div><div class="sub">'+(low.length?'reorder soon':'all stocked')+'</div></div>'+
+  '</div>';
+
+  const refillRows = refills.length ? refills.map(r=>
+    '<tr><td><span class="name">'+esc(r.patient.name)+'</span><div class="sub">'+esc(r.patient.occupation||'\u2014')+'</div></td>'+
+    '<td>'+esc(r.peptide?r.peptide.name:'\u2014')+'</td>'+
+    '<td class="num">'+fmtD(r.due)+'</td>'+
+    '<td>'+dueChip(r.days)+'</td>'+
+    '<td class="r"><button class="btn sm" data-act="remind" data-id="'+r.protocol.id+'">Reminder</button> '+
+    '<button class="btn sm solid" data-act="refill" data-id="'+r.protocol.id+'">Log refill</button></td></tr>'
+  ).join('') : '<tr><td colspan="5" class="empty">Nothing due in the next 14 days.</td></tr>';
+
+  const labRows = labs.length ? labs.map(l=>
+    '<tr class="click" data-act="patient" data-id="'+l.patient.id+'"><td><span class="name">'+esc(l.patient.name)+'</span></td>'+
+    '<td class="num">'+(l.patient.lastBloodwork?fmtD(l.patient.lastBloodwork):'\u2014')+'</td>'+
+    '<td>'+dueChip(l.days)+'</td>'+
+    '<td class="r"><button class="btn sm" data-act="logbw" data-id="'+l.patient.id+'">Log labs</button></td></tr>'
+  ).join('') : '<tr><td colspan="4" class="empty">No bloodwork due.</td></tr>';
+
+  const lowRows = low.length ? low.map(p=>
+    '<tr><td><span class="name">'+esc(p.name)+'</span><div class="sub">'+esc(p.vial||'')+'</div></td>'+
+    '<td class="num r">'+p.stock+'</td><td class="num r sub">'+p.reorder+'</td>'+
+    '<td class="r"><button class="btn sm" data-act="receive" data-id="'+p.id+'">Receive</button></td></tr>'
+  ).join('') : '<tr><td colspan="4" class="empty">Stock levels are healthy.</td></tr>';
+
+  const latePanel = late.length ? '<div class="panel"><h2>Fell off the schedule <span class="count">'+late.length+'</span></h2><div class="tw"><table>'+
+    '<thead><tr><th>Patient</th><th>Peptide</th><th>Overdue</th><th class="r">Action</th></tr></thead><tbody>'+
+    late.map(l=>'<tr><td><span class="name">'+esc(l.patient.name)+'</span><div class="sub">last refill '+fmtD(l.protocol.lastFill||l.protocol.startDate)+'</div></td>'+
+      '<td>'+esc(l.peptide?l.peptide.name:'\u2014')+'</td>'+
+      '<td><span class="chip red">'+l.days+' days</span></td>'+
+      '<td class="r"><button class="btn sm" data-act="remind" data-id="'+l.protocol.id+'">Win-back text</button> '+
+      '<button class="btn sm quiet" data-act="endproto" data-id="'+l.protocol.id+'">Mark ended</button></td></tr>').join('')+
+    '</tbody></table></div></div>' : '';
+
+  const pendPanel = pending.length ? '<div class="panel"><h2>Waiting to go out <span class="count">'+pending.length+'</span></h2><div class="tw"><table>'+
+    '<thead><tr><th>Order</th><th>Patient</th><th>Items</th><th class="r">Action</th></tr></thead><tbody>'+
+    pending.map(s=>{ const p=pt(s.patientId); return '<tr><td class="num">'+fmtD(s.date)+'</td>'+
+      '<td class="name">'+esc(p?p.name:'\u2014')+'</td><td>'+esc(saleList(s))+'</td>'+
+      '<td class="r"><button class="btn sm solid" data-act="fulfil" data-id="'+s.id+'">Mark handed off</button></td></tr>'; }).join('')+
+    '</tbody></table></div></div>' : '';
+
+  return '<div class="phead"><div><span class="eyebrow">'+new Date().toLocaleDateString(undefined,{weekday:'long', month:'long', day:'numeric'})+'</span>'+
+    '<h1>Today</h1><p>Who needs a re-up, who needs labs, and what needs reordering.</p></div>'+
+    '<div class="actions"><button class="btn solid" data-act="newsale">Record a sale</button>'+
+    '<button class="btn" data-act="newpatient">Add patient</button></div></div>'+
+    ecg + nag + vitals +
+    '<div class="panel"><h2>Re-ups due <span class="count">NEXT 14 DAYS</span></h2><div class="tw"><table>'+
+      '<thead><tr><th>Patient</th><th>Peptide</th><th>Refill date</th><th>Status</th><th class="r">Action</th></tr></thead><tbody>'+refillRows+'</tbody></table></div></div>'+
+    pendPanel +
+    '<div class="grid2">'+
+      '<div class="panel"><h2>Bloodwork due <span class="count">'+labs.length+'</span></h2><div class="tw"><table>'+
+        '<thead><tr><th>Patient</th><th>Last draw</th><th>Status</th><th class="r">Action</th></tr></thead><tbody>'+labRows+'</tbody></table></div></div>'+
+      '<div class="panel"><h2>Reorder list <span class="count">'+low.length+'</span></h2><div class="tw"><table>'+
+        '<thead><tr><th>Peptide</th><th class="r">On hand</th><th class="r">Par</th><th class="r">Action</th></tr></thead><tbody>'+lowRows+'</tbody></table></div></div>'+
+    '</div>' + latePanel;
+}
+
+/* ============================================================
+   PAGE — SCHEDULE
+   ============================================================ */
+let horizon = 60;
+function weekStart(iso){ const d=new Date(iso+'T00:00:00'); const off=(d.getDay()+6)%7; d.setDate(d.getDate()-off); return d.toISOString().slice(0,10); }
+function pageSchedule(){
+  const items = upcoming(horizon);
+  const weeks = {};
+  items.forEach(x=>{ const w = weekStart(x.date); (weeks[w] = weeks[w] || []).push(x); });
+  const thisWeek = weekStart(today());
+
+  const blocks = Object.keys(weeks).sort().map(w=>{
+    const rel = Math.round((new Date(w+'T00:00:00') - new Date(thisWeek+'T00:00:00'))/604800000);
+    const label = rel < 0 ? 'Overdue' : rel === 0 ? 'This week' : rel === 1 ? 'Next week' : 'Week of';
+    const rows = weeks[w].map(x=>{
+      if (x.type === 'labs') return '<div class="ev"><span class="d">'+fmtDShort(x.date)+'</span>'+
+        '<span class="who">'+esc(x.patient.name)+'</span><span class="what">bloodwork due</span><span class="sp"></span>'+
+        '<span class="chip red">Labs</span>'+
+        '<button class="btn sm quiet" data-act="logbw" data-id="'+x.patient.id+'">Log</button></div>';
+      return '<div class="ev"><span class="d">'+fmtDShort(x.date)+'</span>'+
+        '<span class="who">'+esc(x.patient.name)+'</span>'+
+        '<span class="what">'+esc(x.peptide?x.peptide.name:'refill')+' \u00b7 '+money0(x.value)+'</span><span class="sp"></span>'+
+        (daysUntil(x.date)<0?'<span class="chip red">Overdue</span>':'')+
+        '<button class="btn sm quiet" data-act="remind" data-id="'+x.protocol.id+'">Text</button>'+
+        '<button class="btn sm" data-act="refill" data-id="'+x.protocol.id+'">Log refill</button></div>';
+    }).join('');
+    const wv = weeks[w].reduce((t,x)=>t+x.value,0);
+    return '<div class="wk"><div class="when"><b>'+label+'</b><span>'+fmtDShort(w)+' \u00b7 '+money0(wv)+'</span></div><div class="items">'+rows+'</div></div>';
+  }).join('');
+
+  const seg = [30,60,90].map(d=>'<button data-act="horizon" data-id="'+d+'" class="'+(horizon===d?'on':'')+'">'+d+' days</button>').join('');
+
+  return '<div class="phead"><div><span class="eyebrow">Projected '+money0(projected(horizon))+' over '+horizon+' days</span><h1>Schedule</h1>'+
+    '<p>Every refill and lab draw coming up, week by week, with what each week is worth.</p></div>'+
+    '<div class="actions"><div class="seg">'+seg+'</div><button class="btn quiet" data-act="print">Print</button></div></div>'+
+    '<div class="panel">'+(blocks || '<div class="empty">Nothing scheduled. Add a protocol to a patient and their cycle will appear here.</div>')+'</div>';
+}
+
+/* ============================================================
+   PAGE — PATIENTS
+   ============================================================ */
+function pagePatients(){
+  const q = query.toLowerCase();
+  const list = db.patients.filter(p=> !q || p.name.toLowerCase().includes(q) || (p.occupation||'').toLowerCase().includes(q))
+    .sort((a,b)=>a.name.localeCompare(b.name));
+
+  if (!db.patients.length) return head() + '<div class="panel"><div class="empty"><p>No patients yet. Add the first one to start tracking cycles and spend.</p>'+
+    '<button class="btn solid" data-act="newpatient">Add patient</button></div></div>';
+
+  const rows = list.map(p=>{
+    const prs = activeProtocols(p.id);
+    const soonest = prs.map(nextRefill).sort()[0];
+    const d = soonest ? daysUntil(soonest) : null;
+    const t = tier(p.tierId);
+    return '<tr class="click" data-act="patient" data-id="'+p.id+'">'+
+      '<td><span class="name">'+esc(p.name)+'</span><div class="sub">'+esc(p.phone||p.email||'')+'</div></td>'+
+      '<td>'+esc(p.occupation||'—')+'<div class="sub">'+esc(t.name)+(num(t.pct)?' · '+t.pct+'% off':'')+'</div></td>'+
+      '<td>'+(prs.length ? prs.map(pr=>'<span class="chip teal">'+esc((pep(pr.peptideId)||{}).name||'?')+'</span>').join(' ') : '<span class="chip grey">None active</span>')+'</td>'+
+      '<td>'+(soonest ? dueChip(d) : '<span class="sub">—</span>')+'</td>'+
+      '<td class="num r">'+money(lifetimeSpend(p.id))+'</td></tr>';
+  }).join('');
+
+  function head(){
+    return '<div class="phead"><div><span class="eyebrow">'+db.patients.length+' on file</span><h1>Patients</h1>'+
+      '<p>Occupation sets the discount tier automatically at checkout.</p></div>'+
+      '<div class="actions"><button class="btn" data-act="exportpatients">Export CSV</button>'+
+      '<button class="btn solid" data-act="newpatient">Add patient</button></div></div>';
+  }
+
+  return head() + '<div class="panel"><div class="tw"><table><thead><tr>'+
+    '<th>Patient</th><th>Occupation &amp; tier</th><th>Active protocols</th><th>Next re-up</th><th class="r">Lifetime spend</th>'+
+    '</tr></thead><tbody>'+(rows||'<tr><td colspan="5" class="empty">No matches for “'+esc(query)+'”.</td></tr>')+'</tbody></table></div></div>';
+}
+
+/* ---------- patient detail ---------- */
+function openPatient(id){
+  const p = pt(id); if(!p) return;
+  const t = tier(p.tierId);
+  const prs = db.protocols.filter(x=>x.patientId===id);
+  const sales = patientSales(id);
+  const bw = nextBloodwork(p);
+
+  const protoHTML = prs.length ? prs.map(pr=>{
+    const pp = pep(pr.peptideId)||{name:'—'};
+    const st = pr.status==='active' ? '<span class="chip green">Active</span>' : '<span class="chip grey">'+esc(pr.status)+'</span>';
+    return '<div style="padding:14px 0;border-top:1px solid var(--line)">'+
+      '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">'+
+        '<div><strong>'+esc(pp.name)+'</strong> '+st+'<div class="sub">Started '+fmtD(pr.startDate)+' · '+(num(pr.cycleDays)||30)+'-day cycle'+(pr.dose?' · '+esc(pr.dose):'')+'</div></div>'+
+        '<div style="display:flex;gap:6px">'+
+          '<button class="btn sm" data-act="refill" data-id="'+pr.id+'">Log refill</button>'+
+          '<button class="btn sm quiet" data-act="editproto" data-id="'+pr.id+'">Edit</button>'+
+          '<button class="btn sm danger" data-act="delproto" data-id="'+pr.id+'">Remove</button>'+
+        '</div></div>'+
+      (pr.status==='active' ? cycleStrip(pr) : '') + '</div>';
+  }).join('') : '<p class="sub" style="padding:12px 0">No protocols yet.</p>';
+
+  const salesHTML = sales.length ? '<div class="tw"><table><thead><tr><th>Date</th><th>Items</th><th class="r">Total</th></tr></thead><tbody>'+
+    sales.slice(0,12).map(s=>'<tr><td class="num">'+fmtD(s.date)+'</td><td>'+esc(saleList(s))+'</td><td class="num r">'+money(saleTotal(s))+'</td></tr>').join('')+
+    '</tbody></table></div>' : '<p class="sub" style="padding:12px 0">No purchases recorded.</p>';
+
+  const body = '<div class="report">'+
+      '<div class="k">Contact</div><div class="v">'+(p.phone?esc(p.phone):'')+(p.phone&&p.email?' · ':'')+(p.email?esc(p.email):'')+(!p.phone&&!p.email?'—':'')+'</div>'+
+      '<div class="k">Occupation</div><div class="v"><strong>'+esc(p.occupation||'Not recorded')+'</strong> — '+esc(t.name)+(num(t.pct)?' <span class="chip green">'+t.pct+'% discount</span>':' <span class="chip grey">no discount</span>')+'</div>'+
+      '<div class="k">Bloodwork</div><div class="v">Last draw <strong>'+(p.lastBloodwork?fmtD(p.lastBloodwork):'none on file')+'</strong>'+
+        (bw?' · next due <strong>'+fmtD(bw)+'</strong> '+dueChip(daysUntil(bw)):'')+
+        ' <button class="btn sm" data-act="logbw" data-id="'+p.id+'">Log labs</button></div>'+
+      '<div class="k">Lifetime</div><div class="v"><strong>'+money(lifetimeSpend(p.id))+'</strong> across '+sales.length+' order'+(sales.length===1?'':'s')+' · patient since '+fmtD(p.created)+'</div>'+
+      (p.notes?'<div class="k">Notes</div><div class="v">'+esc(p.notes).replace(/\n/g,'<br>')+'</div>':'')+
+    '</div>'+
+    '<div class="mbody" style="padding-top:6px"><div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px">'+
+      '<span class="eyebrow">Protocols</span><button class="btn sm" data-act="newproto" data-id="'+p.id+'">Add peptide</button></div>'+
+      protoHTML+
+      '<div style="margin-top:22px" class="eyebrow">Purchase history</div>'+salesHTML+'</div>';
+
+  modal({
+    title: esc(p.name),
+    wide: true,
+    bodyRaw: body,
+    foot: '<button class="btn danger" data-act="delpatient" data-id="'+p.id+'">Delete patient</button>'+
+          '<button class="btn quiet" data-act="sheet" data-id="'+p.id+'">Print protocol sheet</button>'+
+          '<button class="btn quiet" data-act="editpatient" data-id="'+p.id+'">Edit details</button>'+
+          '<button class="btn solid" data-act="newsale" data-id="'+p.id+'">Record a sale</button>'
+  });
+}
+
+/* ============================================================
+   PAGE — PEPTIDES (catalog)
+   ============================================================ */
+function pagePeptides(){
+  const q = query.toLowerCase();
+  const list = db.peptides.filter(p=> !q || p.name.toLowerCase().includes(q) || (p.category||'').toLowerCase().includes(q));
+  const rows = list.map(p=>{
+    const margin = num(p.price) ? ((num(p.price)-num(p.cost))/num(p.price)*100) : 0;
+    const onProto = db.protocols.filter(x=>x.peptideId===p.id && x.status==='active').length;
+    return '<tr class="click" data-act="editpeptide" data-id="'+p.id+'">'+
+      '<td><span class="name">'+esc(p.name)+'</span><div class="sub">'+esc(p.vial||'')+'</div></td>'+
+      '<td><span class="chip">'+esc(p.category||'\u2014')+'</span>'+(p.active===false?' <span class="chip grey">Archived</span>':'')+'</td>'+
+      '<td class="num r">'+money(p.cost)+'</td>'+
+      '<td class="num r">'+money(p.price)+'</td>'+
+      '<td class="num r" style="color:var(--green)">'+margin.toFixed(0)+'%</td>'+
+      '<td class="num r">'+(num(p.cycleDays)||30)+' d</td>'+
+      '<td class="num r">'+(num(p.bwDays)||90)+' d</td>'+
+      '<td class="num r">'+p.stock+'</td>'+
+      '<td class="r">'+(onProto?'<span class="chip teal">'+onProto+' on it</span>':'<span class="sub">—</span>')+'</td></tr>';
+  }).join('');
+
+  return '<div class="phead"><div><span class="eyebrow">Catalog</span><h1>Peptides</h1>'+
+    '<p>Cost, retail price, cycle length, and how often labs should be repeated. Cycle length drives every re-up date.</p></div>'+
+    '<div class="actions"><button class="btn solid" data-act="newpeptide">Add peptide</button></div></div>'+
+    '<div class="panel"><div class="tw"><table><thead><tr><th>Peptide</th><th>Category</th><th class="r">Your cost</th>'+
+    '<th class="r">Price</th><th class="r">Margin</th><th class="r">Cycle</th><th class="r">Labs</th><th class="r">Stock</th><th class="r">In use</th>'+
+    '</tr></thead><tbody>'+(rows||'<tr><td colspan="9" class="empty">No peptides match.</td></tr>')+'</tbody></table></div></div>';
+}
+
+/* ============================================================
+   PAGE — SALES
+   ============================================================ */
+let salesMonth = 'all', salesStatus = 'all';
+function pageSales(){
+  const q = query.toLowerCase();
+  const months = [...new Set(db.sales.map(s=>s.date.slice(0,7)))].sort().reverse();
+  const list = db.sales.slice().sort((a,b)=>b.date.localeCompare(a.date))
+    .filter(s=> salesMonth==='all' || s.date.startsWith(salesMonth))
+    .filter(s=> salesStatus==='all' || (salesStatus==='unpaid' && !salePaid(s)) || (salesStatus==='pending' && !saleFulfilled(s)))
+    .filter(s=>{ if(!q) return true; const p=pt(s.patientId); return (p&&p.name.toLowerCase().includes(q)) || saleList(s).toLowerCase().includes(q); });
+
+  const rows = list.map(s=>{
+    const p = pt(s.patientId);
+    const disc = s.items.reduce((t,i)=> t + i.qty*i.unitPrice*(num(i.discountPct)/100), 0);
+    const paidChip = salePaid(s) ? '<span class="chip green">Paid</span>'
+      : '<button class="btn sm danger" data-act="markpaid" data-id="'+s.id+'">Unpaid</button>';
+    const fulChip = saleFulfilled(s) ? '<span class="chip">Handed off</span>'
+      : '<button class="btn sm" data-act="fulfil" data-id="'+s.id+'">Pending</button>';
+    return '<tr><td class="num">'+fmtD(s.date)+'</td>'+
+      '<td><span class="name">'+esc(p?p.name:'Walk-in')+'</span><div class="sub">'+esc(p&&p.occupation?p.occupation:'')+'</div></td>'+
+      '<td>'+esc(saleList(s))+(s.tracking?'<div class="sub">'+esc(s.tracking)+'</div>':'')+'</td>'+
+      '<td class="num r sub">'+(disc?'\u2212'+money(disc):'\u2014')+'</td>'+
+      '<td class="num r">'+money(saleTotal(s))+'</td>'+
+      '<td class="num r" style="color:var(--green)">'+money(saleTotal(s)-saleCost(s))+'</td>'+
+      '<td>'+paidChip+' '+fulChip+'</td>'+
+      '<td class="r"><span class="chip grey">'+esc(s.method||'\u2014')+'</span> <button class="btn sm danger" data-act="delsale" data-id="'+s.id+'">Delete</button></td></tr>';
+  }).join('');
+
+  const total = list.reduce((t,s)=>t+saleTotal(s),0);
+  const prof  = list.reduce((t,s)=>t+saleTotal(s)-saleCost(s),0);
+  const owed  = list.filter(s=>!salePaid(s)).reduce((t,s)=>t+saleTotal(s),0);
+
+  const filters = '<div class="fbar"><label>Month</label>'+
+    '<select id="salesMonth"><option value="all">All time</option>'+
+    months.map(m=>'<option value="'+m+'"'+(salesMonth===m?' selected':'')+'>'+new Date(m+'-01T00:00:00').toLocaleDateString(undefined,{month:'long',year:'numeric'})+'</option>').join('')+'</select>'+
+    '<label>Show</label><select id="salesStatus">'+
+    [['all','Everything'],['unpaid','Unpaid only'],['pending','Not handed off']].map(o=>'<option value="'+o[0]+'"'+(salesStatus===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>'+
+    '<span class="sp" style="flex:1"></span>'+
+    '<span class="mono sub">'+list.length+' orders \u00b7 '+money(total)+' \u00b7 '+money(prof)+' profit'+(owed?' \u00b7 '+money(owed)+' owed':'')+'</span></div>';
+
+  return '<div class="phead"><div><span class="eyebrow">'+db.sales.length+' orders recorded</span><h1>Sales</h1>'+
+    '<p>Every order applies the patient\u2019s occupation discount and pulls stock automatically.</p></div>'+
+    '<div class="actions"><button class="btn" data-act="exportsales">Export CSV</button>'+
+    '<button class="btn solid" data-act="newsale">Record a sale</button></div></div>'+
+    '<div class="panel">'+filters+'<div class="tw"><table><thead><tr>'+
+    '<th>Date</th><th>Patient</th><th>Items</th><th class="r">Discount</th><th class="r">Total</th><th class="r">Profit</th><th>Status</th><th class="r">Paid by</th>'+
+    '</tr></thead><tbody>'+(rows||'<tr><td colspan="8" class="empty">No orders match this filter.</td></tr>')+'</tbody></table></div></div>';
+}
+
+/* ============================================================
+   PAGE — INVENTORY
+   ============================================================ */
+function pageInventory(){
+  const list = db.peptides.filter(p=>p.active);
+  const atCost = list.reduce((t,p)=>t+num(p.stock)*num(p.cost),0);
+  const atRetail = list.reduce((t,p)=>t+num(p.stock)*num(p.price),0);
+  const units = list.reduce((t,p)=>t+num(p.stock),0);
+  const low = lowStock();
+
+  const rows = list.map(p=>{
+    const s = num(p.stock), r = num(p.reorder);
+    const status = s<=0 ? '<span class="chip red">Out of stock</span>' : s<=r ? '<span class="chip amber">Reorder</span>' : '<span class="chip green">In stock</span>';
+    return '<tr><td><span class="name">'+esc(p.name)+'</span><div class="sub">'+esc(p.vial||'')+'</div></td>'+
+      '<td>'+status+'</td>'+
+      '<td class="num r">'+s+'</td><td class="num r sub">'+r+'</td>'+
+      '<td class="num r">'+money(p.cost)+'</td>'+
+      '<td class="num r">'+money(s*num(p.cost))+'</td>'+
+      '<td class="num r sub">'+money(s*num(p.price))+'</td>'+
+      '<td class="r"><button class="btn sm solid" data-act="receive" data-id="'+p.id+'">Receive</button> '+
+      '<button class="btn sm quiet" data-act="adjust" data-id="'+p.id+'">Adjust</button></td></tr>';
+  }).join('');
+
+  const logRows = db.stockLog.slice(-12).reverse().map(l=>{
+    const p = pep(l.peptideId);
+    return '<tr><td class="num">'+fmtD(l.date)+'</td><td>'+esc(p?p.name:'—')+'</td>'+
+      '<td class="num r" style="color:'+(l.qty>0?'var(--green)':'var(--pulse)')+'">'+(l.qty>0?'+':'')+l.qty+'</td>'+
+      '<td class="sub">'+esc(l.reason||'')+'</td></tr>';
+  }).join('');
+
+  return '<div class="phead"><div><span class="eyebrow">'+units+' vials on hand</span><h1>Inventory</h1>'+
+    '<p>Stock drops as sales are recorded. \u201CPar\u201D is the level that triggers the reorder flag.</p></div></div>'+
+    '<div class="vitals">'+
+      '<div class="vital"><div class="v">'+units+'</div><div class="lab">Units on hand</div></div>'+
+      '<div class="vital"><div class="v">'+money0(atCost)+'</div><div class="lab">Value at your cost</div></div>'+
+      '<div class="vital"><div class="v good">'+money0(atRetail)+'</div><div class="lab">Value at retail</div></div>'+
+      '<div class="vital"><div class="v '+(low.length?'warn':'')+'">'+low.length+'</div><div class="lab">At or below par</div></div>'+
+    '</div>'+
+    '<div class="panel"><h2>Stock on hand</h2><div class="tw"><table><thead><tr><th>Peptide</th><th>Status</th>'+
+    '<th class="r">On hand</th><th class="r">Par</th><th class="r">Unit cost</th><th class="r">Value at cost</th><th class="r">At retail</th><th class="r">Action</th>'+
+    '</tr></thead><tbody>'+(rows||'<tr><td colspan="8" class="empty">No active peptides.</td></tr>')+'</tbody></table></div></div>'+
+    (logRows?'<div class="panel"><h2>Recent stock movement</h2><div class="tw"><table><thead><tr><th>Date</th><th>Peptide</th><th class="r">Change</th><th>Reason</th></tr></thead><tbody>'+logRows+'</tbody></table></div></div>':'');
+}
+
+/* ============================================================
+   PAGE — REVENUE
+   ============================================================ */
+function pageRevenue(){
+  const all = db.sales;
+  const y = today().slice(0,4), m = today().slice(0,7);
+  const sum = arr => arr.reduce((t,s)=>t+saleTotal(s),0);
+  const cost = arr => arr.reduce((t,s)=>t+saleCost(s),0);
+  const ytd = all.filter(s=>s.date.startsWith(y)), mtd = all.filter(s=>s.date.startsWith(m));
+  const discounts = all.reduce((t,s)=> t + s.items.reduce((x,i)=>x+i.qty*i.unitPrice*(num(i.discountPct)/100),0), 0);
+  const avg = all.length ? sum(all)/all.length : 0;
+  const buyers = [...new Set(all.map(s=>s.patientId))];
+  const ltv = buyers.length ? sum(all)/buyers.length : 0;
+
+  /* last month vs this month */
+  const lastKey = (()=>{ const d=new Date(); d.setDate(1); d.setMonth(d.getMonth()-1); return d.toISOString().slice(0,7); })();
+  const lastTotal = sum(all.filter(s=>s.date.startsWith(lastKey)));
+  const delta = lastTotal ? ((sum(mtd)-lastTotal)/lastTotal*100) : null;
+
+  /* full calendar year — January through December */
+  const months = [];
+  const thisMonth = new Date().getMonth();
+  for (let i=0;i<12;i++){ const d=new Date(Number(y), i, 1);
+    const key = y+'-'+String(i+1).padStart(2,'0');
+    months.push({key, label:d.toLocaleDateString(undefined,{month:'short'}), future:i>thisMonth,
+      total:sum(all.filter(s=>s.date.startsWith(key)))}); }
+  const peak = Math.max(1, ...months.map(x=>x.total));
+  const chart = '<div class="chart">'+months.map(x=>
+    '<div class="col"><span class="bv">'+(x.total?money0(x.total).replace('$',''):'')+'</span>'+
+    '<div class="bar'+(x.future?' future':'')+'" style="height:'+(x.total/peak*100).toFixed(1)+'%" title="'+x.label+': '+money(x.total)+'"></div>'+
+    '<span class="bl'+(x.future?' future':'')+'">'+x.label+'</span></div>').join('')+'</div>';
+
+  /* by peptide */
+  const byPep = {};
+  all.forEach(s=>s.items.forEach(i=>{
+    const k=i.peptideId; byPep[k]=byPep[k]||{units:0,rev:0,cost:0};
+    byPep[k].units += i.qty;
+    byPep[k].rev  += i.qty*i.unitPrice*(1-num(i.discountPct)/100);
+    byPep[k].cost += i.qty*num(i.cost);
+  }));
+  const pepRows = Object.entries(byPep).sort((a,b)=>b[1].rev-a[1].rev).map(([k,v])=>{
+    const p = pep(k);
+    return '<tr><td class="name">'+esc(p?p.name:'Removed item')+'</td><td class="num r">'+v.units+'</td>'+
+      '<td class="num r">'+money(v.rev)+'</td><td class="num r sub">'+money(v.cost)+'</td>'+
+      '<td class="num r" style="color:var(--green)">'+money(v.rev-v.cost)+'</td>'+
+      '<td class="num r">'+(v.rev?((v.rev-v.cost)/v.rev*100).toFixed(0):'0')+'%</td></tr>';
+  }).join('');
+
+  /* by tier */
+  const byTier = {};
+  all.forEach(s=>{ const p=pt(s.patientId); const t=p?tier(p.tierId):{name:'Walk-in',id:'x'};
+    byTier[t.name]=byTier[t.name]||{rev:0,orders:0,disc:0,patients:new Set()};
+    byTier[t.name].rev += saleTotal(s); byTier[t.name].orders++;
+    byTier[t.name].disc += s.items.reduce((x,i)=>x+i.qty*i.unitPrice*(num(i.discountPct)/100),0);
+    if(p) byTier[t.name].patients.add(p.id); });
+  const tierRows = Object.entries(byTier).sort((a,b)=>b[1].rev-a[1].rev).map(([k,v])=>
+    '<tr><td class="name">'+esc(k)+'</td><td class="num r">'+v.patients.size+'</td><td class="num r">'+v.orders+'</td>'+
+    '<td class="num r sub">\u2212'+money(v.disc)+'</td><td class="num r">'+money(v.rev)+'</td></tr>').join('');
+
+  /* top patients */
+  const topPts = db.patients.map(p=>({p, spend:lifetimeSpend(p.id)})).filter(x=>x.spend>0)
+    .sort((a,b)=>b.spend-a.spend).slice(0,8).map(x=>
+      '<tr class="click" data-act="patient" data-id="'+x.p.id+'"><td class="name">'+esc(x.p.name)+'</td>'+
+      '<td class="sub">'+esc(x.p.occupation||'\u2014')+'</td><td class="num r">'+money(x.spend)+'</td></tr>').join('');
+
+  /* retention */
+  const late = lapsed();
+  const lateRows = late.map(l=>'<tr><td class="name">'+esc(l.patient.name)+'</td>'+
+    '<td class="sub">'+esc(l.peptide?l.peptide.name:'\u2014')+'</td>'+
+    '<td class="num r">'+l.days+' d</td>'+
+    '<td class="num r sub">'+money(protoMonthly(l.protocol))+'/mo</td>'+
+    '<td class="r"><button class="btn sm" data-act="remind" data-id="'+l.protocol.id+'">Win-back</button></td></tr>').join('');
+
+  return '<div class="phead"><div><span class="eyebrow">All figures net of discounts</span><h1>Revenue</h1>'+
+    '<p>What came in, what it cost, what\u2019s recurring, and who stopped.</p></div>'+
+    '<div class="actions"><button class="btn quiet" data-act="print">Print report</button></div></div>'+
+    '<div class="vitals">'+
+      '<div class="vital"><div class="v">'+money0(sum(mtd))+'</div><div class="lab">This month</div><div class="sub">'+
+        (delta===null?mtd.length+' orders':(delta>=0?'\u25b2 ':'\u25bc ')+Math.abs(delta).toFixed(0)+'% vs last month')+'</div></div>'+
+      '<div class="vital"><div class="v">'+money0(sum(ytd))+'</div><div class="lab">Year to date</div><div class="sub">'+ytd.length+' orders</div></div>'+
+      '<div class="vital"><div class="v good">'+money0(sum(all)-cost(all))+'</div><div class="lab">Gross profit, all time</div><div class="sub">on '+money0(sum(all))+' revenue</div></div>'+
+      '<div class="vital"><div class="v">'+money0(avg)+'</div><div class="lab">Average order</div><div class="sub">'+money0(discounts)+' in discounts given</div></div>'+
+    '</div>'+
+    '<div class="vitals">'+
+      '<div class="vital"><div class="v">'+money0(mrr())+'</div><div class="lab">Recurring per month</div><div class="sub">from '+db.protocols.filter(p=>p.status==='active').length+' active protocols</div></div>'+
+      '<div class="vital"><div class="v">'+money0(projected(30))+'</div><div class="lab">Booked next 30 days</div><div class="sub">refills already scheduled</div></div>'+
+      '<div class="vital"><div class="v">'+repeatRate().toFixed(0)+'%</div><div class="lab">Repeat rate</div><div class="sub">bought more than once</div></div>'+
+      '<div class="vital"><div class="v">'+money0(ltv)+'</div><div class="lab">Average per patient</div><div class="sub">lifetime, '+buyers.length+' buyers</div></div>'+
+      '<div class="vital"><div class="v '+(late.length?'warn':'good')+'">'+late.length+'</div><div class="lab">Lapsed protocols</div><div class="sub">'+money0(late.reduce((t,l)=>t+protoMonthly(l.protocol),0))+'/mo at risk</div></div>'+
+    '</div>'+
+    '<div class="panel"><h2>'+y+' by month <span class="count">'+money(sum(ytd))+' YEAR TO DATE</span></h2><div class="body">'+chart+'</div></div>'+
+    '<div class="panel"><h2>By peptide</h2><div class="tw"><table><thead><tr><th>Peptide</th><th class="r">Units</th>'+
+      '<th class="r">Revenue</th><th class="r">Cost</th><th class="r">Profit</th><th class="r">Margin</th></tr></thead>'+
+      '<tbody>'+(pepRows||'<tr><td colspan="6" class="empty">No sales yet.</td></tr>')+'</tbody></table></div></div>'+
+    '<div class="grid2">'+
+      '<div class="panel"><h2>By occupation tier</h2><div class="tw"><table><thead><tr><th>Tier</th><th class="r">Patients</th>'+
+        '<th class="r">Orders</th><th class="r">Discounted</th><th class="r">Revenue</th></tr></thead>'+
+        '<tbody>'+(tierRows||'<tr><td colspan="5" class="empty">No sales yet.</td></tr>')+'</tbody></table></div></div>'+
+      '<div class="panel"><h2>Top patients</h2><div class="tw"><table><thead><tr><th>Patient</th><th>Occupation</th><th class="r">Lifetime</th></tr></thead>'+
+        '<tbody>'+(topPts||'<tr><td colspan="3" class="empty">No sales yet.</td></tr>')+'</tbody></table></div></div>'+
+    '</div>'+
+    (late.length ? '<div class="panel"><h2>At risk <span class="count">MORE THAN 21 DAYS OVERDUE</span></h2><div class="tw"><table>'+
+      '<thead><tr><th>Patient</th><th>Peptide</th><th class="r">Overdue</th><th class="r">Value</th><th class="r"></th></tr></thead>'+
+      '<tbody>'+lateRows+'</tbody></table></div></div>' : '');
+}
+
+/* ============================================================
+   PAGE — SETTINGS
+   ============================================================ */
+function pageSettings(){
+  const tierRows = db.tiers.map(t=>
+    '<tr><td><input data-tier="'+t.id+'" data-f="name" value="'+esc(t.name)+'"></td>'+
+    '<td style="width:130px"><input data-tier="'+t.id+'" data-f="pct" type="number" min="0" max="100" step="1" value="'+num(t.pct)+'"></td>'+
+    '<td class="num r sub">'+db.patients.filter(p=>p.tierId===t.id).length+' patients</td>'+
+    '<td class="r"><button class="btn sm danger" data-act="deltier" data-id="'+t.id+'">Remove</button></td></tr>').join('');
+
+  return '<div class="phead"><div><span class="eyebrow">Configuration</span><h1>Settings</h1>'+
+    '<p>Discount tiers, defaults, and backups.</p></div></div>'+
+    '<div class="panel"><h2>Practice</h2><div class="body">'+
+      '<div class="f2"><div class="field"><label>Practice name</label><input id="setClinic" value="'+esc(db.meta.clinic||'')+'"></div>'+
+      '<div class="field"><label>Default bloodwork interval (days)</label><input id="setBw" type="number" min="7" value="'+(num(db.meta.defaultBwDays)||90)+'">'+
+      '<div class="hint">Used when a patient has no active protocol of their own.</div></div></div>'+
+      '<button class="btn solid" data-act="savemeta">Save practice settings</button></div></div>'+
+    '<div class="panel"><h2>Discount tiers <span class="count">APPLIED AT CHECKOUT</span></h2>'+
+      '<div class="tw"><table class="lines"><thead><tr><th>Tier name</th><th>Discount %</th><th class="r">In use</th><th class="r"></th></tr></thead>'+
+      '<tbody>'+tierRows+'</tbody></table></div>'+
+      '<div class="body" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn solid" data-act="savetiers">Save tiers</button>'+
+      '<button class="btn" data-act="addtier">Add a tier</button></div></div>'+
+    '<div class="panel"><h2>Data</h2><div class="body">'+
+      '<p class="sub" style="margin-bottom:14px">Everything is stored on this device. Export a backup regularly \u2014 clearing browser data will wipe it.<br>'+
+      'Last backup: <strong>'+(db.meta.lastBackup ? fmtD(db.meta.lastBackup)+' ('+backupAge()+' days ago)' : 'never')+'</strong>.</p>'+
+      '<div class="actions"><button class="btn solid" data-act="backup">Download backup</button>'+
+      '<button class="btn" data-act="restore">Restore from backup</button>'+
+      '<button class="btn" data-act="exportsales">Sales CSV</button>'+
+      '<button class="btn" data-act="exportpatients">Patients CSV</button>'+
+      '<button class="btn quiet" data-act="demo">Load sample data</button>'+
+      '<button class="btn danger" data-act="wipe">Erase everything</button></div>'+
+      '<input type="file" id="restoreFile" accept="application/json" style="display:none">'+
+    '</div></div>';
+}
+
+/* ============================================================
+   MODAL SYSTEM
+   ============================================================ */
+const mroot = () => document.getElementById('modalRoot');
+let onSubmit = null;
+
+function modal({title, bodyRaw, foot, wide, submit}){
+  onSubmit = submit || null;
+  mroot().innerHTML = '<div class="scrim" data-act="scrim"><div class="modal'+(wide?' wide':'')+'" role="dialog" aria-modal="true">'+
+    '<h3>'+title+'<button class="x" data-act="closemodal" aria-label="Close">×</button></h3>'+
+    '<form id="mform" autocomplete="off">'+bodyRaw+
+    '<div class="mfoot">'+(foot || '<button class="btn quiet" data-act="closemodal">Cancel</button>'+(submit?'<button class="btn solid" type="submit">Save</button>':''))+'</div>'+
+    '</form></div></div>';
+  mroot().querySelectorAll('button:not([type])').forEach(b=>b.type='button');
+  const f = mroot().querySelector('#mform');
+  f.onsubmit = e => { e.preventDefault(); if (onSubmit) onSubmit(Object.fromEntries(new FormData(f))); };
+  const first = f.querySelector('input,select,textarea'); if (first) first.focus();
+}
+function closeModal(){ mroot().innerHTML=''; onSubmit=null; }
+function field(label,html,hint){ return '<div class="field"><label>'+label+'</label>'+html+(hint?'<div class="hint">'+hint+'</div>':'')+'</div>'; }
+function inp(name,val,type,attrs){ return '<input name="'+name+'" type="'+(type||'text')+'" value="'+esc(val??'')+'" '+(attrs||'')+'>'; }
+function sel(name,opts,val,attrs){ return '<select name="'+name+'" '+(attrs||'')+'>'+opts.map(o=>'<option value="'+esc(o[0])+'"'+(String(o[0])===String(val)?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select>'; }
+
+/* ---------- patient form ---------- */
+function patientForm(id){
+  const p = id ? pt(id) : {name:'',phone:'',email:'',occupation:'',tierId:db.tiers[0].id,lastBloodwork:'',status:'active',notes:''};
+  const body = '<div class="mbody">'+
+    field('Full name', inp('name',p.name,'text','required')) +
+    '<div class="f2">'+field('Phone', inp('phone',p.phone,'tel'))+field('Email', inp('email',p.email,'email'))+'</div>'+
+    '<div class="f2">'+
+      field('Occupation', inp('occupation',p.occupation,'text','placeholder="e.g. Police officer — Metro PD"'), 'Free text. Pick the matching tier beside it.')+
+      field('Discount tier', sel('tierId', db.tiers.map(t=>[t.id, t.name + (num(t.pct)?' — '+t.pct+'% off':' — no discount')]), p.tierId))+
+    '</div>'+
+    '<div class="f2">'+
+      field('Last bloodwork', inp('lastBloodwork',p.lastBloodwork,'date'), 'Next draw is calculated from this.')+
+      field('Status', sel('status',[['active','Active'],['inactive','Inactive']], p.status))+
+    '</div>'+
+    field('Notes','<textarea name="notes">'+esc(p.notes||'')+'</textarea>')+
+  '</div>';
+  modal({ title: id?'Edit patient':'Add patient', bodyRaw: body, submit(v){
+    if (!v.name.trim()) return;
+    if (id){ Object.assign(pt(id), v); }
+    else { db.patients.push(Object.assign({id:uid(), created:today()}, v)); }
+    save(); closeModal(); render(); toast(id?'Patient updated':'Patient added');
+  }});
+}
+
+/* ---------- protocol form ---------- */
+function protocolForm(patientId, protoId){
+  const pr = protoId ? db.protocols.find(x=>x.id===protoId) : null;
+  const pid = pr ? pr.patientId : patientId;
+  const first = db.peptides.filter(p=>p.active)[0];
+  const d = pr || {peptideId:first?first.id:'', startDate:today(), cycleDays:first?first.cycleDays:30, dose:'', status:'active', lastFill:'', notes:''};
+  const body = '<div class="mbody">'+
+    field('Peptide', sel('peptideId', db.peptides.filter(p=>p.active).map(p=>[p.id, p.name+' — '+money(p.price)+' / '+(num(p.cycleDays)||30)+'d']), d.peptideId, 'id="protoPep"'))+
+    '<div class="f3">'+
+      field('Start date', inp('startDate', d.startDate,'date','required'))+
+      field('Cycle length (days)', inp('cycleDays', num(d.cycleDays)||30,'number','min="1" id="protoCycle"'))+
+      field('Last refill', inp('lastFill', d.lastFill,'date'), 'Blank = start date')+
+    '</div>'+
+    '<div class="f2">'+
+      field('Dose / instructions', inp('dose', d.dose,'text','placeholder="e.g. 250 mcg SubQ nightly, 5 on 2 off"'))+
+      field('Status', sel('status',[['active','Active'],['paused','Paused'],['ended','Ended']], d.status))+
+    '</div>'+
+  '</div>';
+  modal({ title: protoId?'Edit protocol':'Add peptide to protocol', bodyRaw: body, submit(v){
+    if (protoId){ Object.assign(pr, v); }
+    else { db.protocols.push(Object.assign({id:uid(), patientId:pid}, v)); }
+    save(); closeModal(); render(); openPatient(pid); toast('Protocol saved');
+  }});
+  const pepSel = document.getElementById('protoPep'), cyc = document.getElementById('protoCycle');
+  if (pepSel && cyc && !protoId) pepSel.addEventListener('change', ()=>{ const p=pep(pepSel.value); if(p) cyc.value = num(p.cycleDays)||30; });
+}
+
+/* ---------- peptide form ---------- */
+function peptideForm(id){
+  const p = id ? pep(id) : {name:'',category:'',vial:'',cost:0,price:0,cycleDays:30,bwDays:90,stock:0,reorder:3,notes:'',active:true};
+  const body = '<div class="mbody">'+
+    '<div class="f2">'+field('Name', inp('name',p.name,'text','required'))+field('Category', inp('category',p.category,'text','placeholder="e.g. Weight management"'))+'</div>'+
+    field('Vial / presentation', inp('vial',p.vial,'text','placeholder="e.g. 5 mg vial"'))+
+    '<div class="f2">'+field('Your cost per unit', inp('cost',p.cost,'number','step="0.01" min="0"'))+field('Patient price', inp('price',p.price,'number','step="0.01" min="0"'))+'</div>'+
+    '<div class="f2">'+
+      field('Cycle length (days)', inp('cycleDays',p.cycleDays,'number','min="1"'), 'Drives the re-up date.')+
+      field('Repeat labs every (days)', inp('bwDays',p.bwDays,'number','min="1"'), 'Drives the bloodwork reminder.')+
+    '</div>'+
+    '<div class="f2">'+field('Units on hand', inp('stock',p.stock,'number','min="0"'))+field('Reorder at (par)', inp('reorder',p.reorder,'number','min="0"'))+'</div>'+
+    field('Catalog status', sel('active',[['1','Available to sell'],['0','Archived \u2014 hide from new sales']], p.active===false?'0':'1'))+
+    field('Notes','<textarea name="notes">'+esc(p.notes||'')+'</textarea>')+
+  '</div>';
+  modal({ title: id?'Edit peptide':'Add peptide', bodyRaw: body,
+    foot: (id?'<button class="btn danger" data-act="delpeptide" data-id="'+id+'">Delete</button>':'')+
+          '<button class="btn quiet" data-act="closemodal">Cancel</button><button class="btn solid" type="submit">Save peptide</button>',
+    submit(v){
+      const rec = {name:v.name, category:v.category, vial:v.vial, cost:num(v.cost), price:num(v.price),
+        cycleDays:num(v.cycleDays)||30, bwDays:num(v.bwDays)||90, stock:num(v.stock), reorder:num(v.reorder),
+        notes:v.notes, active: v.active !== '0'};
+      if (id) Object.assign(pep(id), rec); else db.peptides.push(Object.assign({id:uid()}, rec));
+      save(); closeModal(); render(); toast('Peptide saved');
+  }});
+}
+
+/* ---------- sale form ---------- */
+let draft = [];
+function saleForm(patientId){
+  const pats = db.patients.slice().sort((a,b)=>a.name.localeCompare(b.name));
+  if (!pats.length){ toast('Add a patient first'); return patientForm(); }
+  const start = patientId || pats[0].id;
+  const firstPep = db.peptides.filter(p=>p.active)[0];
+  draft = [{peptideId: firstPep?firstPep.id:'', qty:1, unitPrice: firstPep?num(firstPep.price):0, discountPct: tierPct(pt(start))}];
+
+  const body = '<div class="mbody">'+
+    '<div class="f3">'+
+      field('Patient', sel('patientId', pats.map(p=>[p.id, p.name + (p.occupation?' — '+p.occupation:'')]), start, 'id="salePatient"'))+
+      field('Date', inp('date', today(),'date','required'))+
+      field('Paid by', sel('method',[['Card','Card'],['Cash','Cash'],['Zelle','Zelle'],['Venmo','Venmo'],['CashApp','CashApp'],['Other','Other']],'Card'))+
+    '</div>'+
+    '<div id="tierNote" class="hint" style="margin:-6px 0 14px"></div>'+
+    '<div class="tw"><table class="lines"><thead><tr><th>Peptide</th><th style="width:70px">Qty</th><th style="width:110px">Unit price</th><th style="width:90px">Disc %</th><th class="r" style="width:100px">Line</th><th style="width:34px"></th></tr></thead>'+
+    '<tbody id="lineBody"></tbody></table></div>'+
+    '<div style="margin:12px 0"><button class="btn sm" data-act="addline">+ Add another peptide</button></div>'+
+    '<div id="totals"></div>'+
+    '<div style="display:flex;gap:20px;flex-wrap:wrap;margin:14px 0">'+
+      '<label style="display:flex;gap:8px;align-items:center;font-size:.88rem"><input type="checkbox" name="advance" checked style="width:auto"> Advance the cycle clock</label>'+
+      '<label style="display:flex;gap:8px;align-items:center;font-size:.88rem"><input type="checkbox" name="paid" checked style="width:auto"> Paid in full</label>'+
+      '<label style="display:flex;gap:8px;align-items:center;font-size:.88rem"><input type="checkbox" name="fulfilled" checked style="width:auto"> Handed off / shipped</label>'+
+    '</div>'+
+    '<div class="f2">'+field('Tracking / pickup note', inp('tracking','','text','placeholder="optional \u2014 e.g. USPS 9400\u2026 or picked up in office"'))+
+    field('Note', inp('note','','text','placeholder="optional"'))+'</div>'+
+  '</div>';
+
+  modal({ title:'Record a sale', wide:true, bodyRaw: body,
+    foot:'<button class="btn quiet" data-act="closemodal">Cancel</button><button class="btn solid" type="submit">Save sale</button>',
+    submit(v){
+      const items = draft.filter(l=>l.peptideId && l.qty>0).map(l=>({peptideId:l.peptideId, qty:num(l.qty), unitPrice:num(l.unitPrice), discountPct:num(l.discountPct), cost:num((pep(l.peptideId)||{}).cost)}));
+      if (!items.length) { toast('Add at least one peptide'); return; }
+      const sale = {id:uid(), date:v.date, patientId:v.patientId, items, method:v.method, note:v.note,
+        paid: !!v.paid, fulfilled: !!v.fulfilled, tracking: v.tracking || ''};
+      db.sales.push(sale);
+      items.forEach(i=>{ const p=pep(i.peptideId); if(p){ p.stock = Math.max(0, num(p.stock)-i.qty);
+        db.stockLog.push({id:uid(), date:v.date, peptideId:i.peptideId, qty:-i.qty, reason:'Sale — '+((pt(v.patientId)||{}).name||'')}); } });
+      if (v.advance) items.forEach(i=>{ activeProtocols(v.patientId).filter(pr=>pr.peptideId===i.peptideId).forEach(pr=>{ pr.lastFill = v.date; }); });
+      save(); closeModal(); render(); toast('Sale recorded — '+money(saleTotal(sale)));
+  }});
+  renderLines();
+}
+function renderLines(){
+  const tb = document.getElementById('lineBody'); if(!tb) return;
+  const peps = db.peptides.filter(p=>p.active);
+  tb.innerHTML = draft.map((l,i)=>{
+    const line = num(l.qty)*num(l.unitPrice)*(1-num(l.discountPct)/100);
+    const opts = peps.map(p=>'<option value="'+p.id+'"'+(p.id===l.peptideId?' selected':'')+'>'+esc(p.name)+' ('+p.stock+' on hand)</option>').join('');
+    return '<tr><td><select data-i="'+i+'" data-k="peptideId">'+opts+'</select></td>'+
+      '<td><input data-i="'+i+'" data-k="qty" type="number" min="1" step="1" value="'+num(l.qty)+'"></td>'+
+      '<td><input data-i="'+i+'" data-k="unitPrice" type="number" min="0" step="0.01" value="'+num(l.unitPrice)+'"></td>'+
+      '<td><input data-i="'+i+'" data-k="discountPct" type="number" min="0" max="100" step="1" value="'+num(l.discountPct)+'"></td>'+
+      '<td class="num r">'+money(line)+'</td>'+
+      '<td class="r"><button class="btn sm quiet" data-act="delline" data-i="'+i+'">×</button></td></tr>';
+  }).join('');
+  const gross = draft.reduce((t,l)=>t+num(l.qty)*num(l.unitPrice),0);
+  const disc  = draft.reduce((t,l)=>t+num(l.qty)*num(l.unitPrice)*(num(l.discountPct)/100),0);
+  const cost  = draft.reduce((t,l)=>t+num(l.qty)*num((pep(l.peptideId)||{}).cost),0);
+  const tot = gross-disc;
+  document.getElementById('totals').innerHTML =
+    '<div class="totrow"><span>Subtotal</span><span class="num">'+money(gross)+'</span></div>'+
+    '<div class="totrow"><span>Occupation discount</span><span class="num" style="color:var(--pulse)">−'+money(disc)+'</span></div>'+
+    '<div class="totrow"><span>Product cost</span><span class="num sub">'+money(cost)+'</span></div>'+
+    '<div class="totrow"><span>Profit on this order</span><span class="num" style="color:var(--green)">'+money(tot-cost)+'</span></div>'+
+    '<div class="totrow big"><span>Total due</span><span class="num">'+money(tot)+'</span></div>';
+  const p = pt((document.getElementById('salePatient')||{}).value);
+  const note = document.getElementById('tierNote');
+  if (p && note){ const t=tier(p.tierId);
+    note.innerHTML = num(t.pct) ? '<span class="chip green">'+esc(t.name)+' — '+t.pct+'% applied</span>' : '<span class="chip grey">'+esc(t.name)+' — no discount</span>'; }
+}
+
+/* ---------- small modals ---------- */
+function refillForm(protoId){
+  const pr = db.protocols.find(x=>x.id===protoId); if(!pr) return;
+  const p = pt(pr.patientId), pp = pep(pr.peptideId)||{name:'—',price:0};
+  const body = '<div class="mbody"><p class="sub" style="margin-bottom:16px">'+esc(p.name)+' · '+esc(pp.name)+' — the next re-up date is recalculated from the date you enter.</p>'+
+    '<div class="f2">'+field('Refill date', inp('date',today(),'date','required'))+
+    field('Cycle length (days)', inp('cycleDays', num(pr.cycleDays)||30,'number','min="1"'))+'</div>'+
+    '<label style="display:flex;gap:8px;align-items:center;font-size:.9rem"><input type="checkbox" name="charge" checked style="width:auto"> Also record a sale of '+esc(pp.name)+' at '+money(pp.price)+' ('+tierPct(p)+'% off)</label></div>';
+  modal({ title:'Log refill', bodyRaw: body, submit(v){
+    pr.lastFill = v.date; pr.cycleDays = num(v.cycleDays)||30;
+    if (v.charge){
+      const item = {peptideId:pr.peptideId, qty:1, unitPrice:num(pp.price), discountPct:tierPct(p), cost:num(pp.cost)};
+      db.sales.push({id:uid(), date:v.date, patientId:p.id, items:[item], method:'Card', note:'Refill', paid:true, fulfilled:true, tracking:''});
+      const target = pep(pr.peptideId); if(target){ target.stock = Math.max(0,num(target.stock)-1);
+        db.stockLog.push({id:uid(), date:v.date, peptideId:pr.peptideId, qty:-1, reason:'Refill — '+p.name}); }
+    }
+    save(); closeModal(); render(); toast('Refill logged — next due '+fmtD(nextRefill(pr)));
+  }});
+}
+function bwForm(patientId){
+  const p = pt(patientId); if(!p) return;
+  const body = '<div class="mbody">'+field('Date of draw', inp('lastBloodwork', today(),'date','required'),
+    'Next draw will be due '+bwInterval(p)+' days later.')+'</div>';
+  modal({ title:'Log bloodwork — '+esc(p.name), bodyRaw: body, submit(v){
+    p.lastBloodwork = v.lastBloodwork; save(); closeModal(); render(); toast('Labs logged');
+  }});
+}
+function receiveForm(peptideId, mode){
+  const p = pep(peptideId); if(!p) return;
+  const adjusting = mode === 'adjust';
+  const body = '<div class="mbody"><p class="sub" style="margin-bottom:14px">'+esc(p.name)+' — currently <strong>'+p.stock+'</strong> on hand.</p>'+
+    (adjusting
+      ? field('Set count to', inp('qty', p.stock,'number','min="0" required'), 'Use after a physical count.')
+      : '<div class="f2">'+field('Units received', inp('qty',1,'number','min="1" required'))+field('Unit cost (optional)', inp('cost', p.cost,'number','step="0.01" min="0"'))+'</div>')+
+    field('Reason / reference', inp('reason', adjusting?'Physical count':'Shipment received','text'))+'</div>';
+  modal({ title: adjusting?'Adjust stock':'Receive stock', bodyRaw: body, submit(v){
+    const before = num(p.stock);
+    if (adjusting){ p.stock = num(v.qty); }
+    else { p.stock = before + num(v.qty); if (v.cost !== '' && num(v.cost) > 0) p.cost = num(v.cost); }
+    db.stockLog.push({id:uid(), date:today(), peptideId:p.id, qty: num(p.stock)-before, reason:v.reason});
+    save(); closeModal(); render(); toast('Stock updated — '+p.stock+' on hand');
+  }});
+}
+function confirm2(title, msg, fn){
+  modal({ title, bodyRaw:'<div class="mbody"><p style="font-size:.95rem;color:var(--ink-soft)">'+msg+'</p></div>',
+    foot:'<button class="btn quiet" data-act="closemodal">Cancel</button><button class="btn danger" type="submit">Yes, do it</button>',
+    submit(){ fn(); closeModal(); render(); } });
+}
+function reminderText(protoId){
+  const pr = db.protocols.find(x=>x.id===protoId); if(!pr) return;
+  const p = pt(pr.patientId), pp = pep(pr.peptideId)||{name:'your peptide'};
+  const d = daysUntil(nextRefill(pr));
+  const when = d < 0 ? 'was due '+Math.abs(d)+' day'+(Math.abs(d)===1?'':'s')+' ago' : d===0 ? 'is due today' : 'is due '+fmtD(nextRefill(pr));
+  const bw = nextBloodwork(p);
+  const labs = bw && daysUntil(bw) <= 14 ? ' You\u2019re also coming up on repeat labs \u2014 let\u2019s get those scheduled.' : '';
+  copyText('Hi '+p.name.split(' ')[0]+' \u2014 checking in from '+(db.meta.clinic||'the clinic')+'. Your '+pp.name+' refill '+when+'. Want me to get the next cycle ready for you?'+labs);
+}
+
+/* ---------- printable protocol sheet ---------- */
+function printSheet(id){
+  const p = pt(id); if(!p) return;
+  const prs = activeProtocols(id);
+  const bw = nextBloodwork(p);
+  const rows = prs.map(pr=>{ const pp = pep(pr.peptideId)||{name:'\u2014',vial:''};
+    return '<tr><td><strong>'+esc(pp.name)+'</strong><div class="sub">'+esc(pp.vial||'')+'</div></td>'+
+      '<td>'+esc(pr.dose||'As directed')+'</td>'+
+      '<td class="num r">'+(num(pr.cycleDays)||30)+' days</td>'+
+      '<td class="num r">'+fmtD(nextRefill(pr))+'</td></tr>'; }).join('');
+  const area = document.getElementById('printArea');
+  area.innerHTML = '<div class="sheet-doc">'+
+    '<h1>'+esc(p.name)+'</h1>'+
+    '<div class="meta">'+esc(db.meta.clinic||'Demo Practice')+' \u00b7 protocol sheet \u00b7 '+fmtD(today())+'</div>'+
+    (rows ? '<table><thead><tr><th>Peptide</th><th>How to take it</th><th class="r">Cycle</th><th class="r">Next refill</th></tr></thead><tbody>'+rows+'</tbody></table>'
+          : '<p>No active protocols.</p>')+
+    '<div class="report" style="border:1px solid #bbb;border-radius:8px;margin-bottom:18px">'+
+      '<div class="k">Bloodwork</div><div class="v">Last draw '+(p.lastBloodwork?fmtD(p.lastBloodwork):'not on file')+
+        (bw?' \u00b7 next draw due <strong>'+fmtD(bw)+'</strong>':'')+'</div>'+
+      '<div class="k">Questions</div><div class="v">Contact the office before changing any dose, and report any reaction right away.</div>'+
+    '</div>'+
+    '<div class="foot">Store vials refrigerated unless told otherwise. This sheet reflects the plan as of '+fmtD(today())+' and replaces any earlier version.</div>'+
+  '</div>';
+  document.body.classList.add('sheet');
+  closeModal();
+  setTimeout(()=>{ window.print(); setTimeout(()=>document.body.classList.remove('sheet'), 500); }, 60);
+}
+
+/* ============================================================
+   CSV / BACKUP / DEMO
+   ============================================================ */
+function download(filename, text, type){
+  const b = new Blob([text], {type: type || 'text/plain'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+  toast('Downloaded '+filename);
+}
+const csvCell = v => '"' + String(v ?? '').replace(/"/g,'""') + '"';
+function exportSales(){
+  const rows = [['Date','Patient','Occupation','Tier','Items','Subtotal','Discount','Total','Cost','Profit','Paid by','Note']];
+  db.sales.slice().sort((a,b)=>a.date.localeCompare(b.date)).forEach(s=>{
+    const p = pt(s.patientId), t = p?tier(p.tierId):{name:''};
+    const gross = s.items.reduce((x,i)=>x+i.qty*i.unitPrice,0);
+    const disc = s.items.reduce((x,i)=>x+i.qty*i.unitPrice*(num(i.discountPct)/100),0);
+    rows.push([s.date, p?p.name:'', p?p.occupation:'', t.name, saleList(s), gross.toFixed(2), disc.toFixed(2),
+      saleTotal(s).toFixed(2), saleCost(s).toFixed(2), (saleTotal(s)-saleCost(s)).toFixed(2), s.method||'', s.note||'']);
+  });
+  download('sales-'+today()+'.csv', rows.map(r=>r.map(csvCell).join(',')).join('\n'), 'text/csv');
+}
+function exportPatients(){
+  const rows = [['Name','Phone','Email','Occupation','Tier','Discount %','Status','Patient since','Last bloodwork','Next bloodwork','Active protocols','Next re-up','Lifetime spend']];
+  db.patients.forEach(p=>{
+    const prs = activeProtocols(p.id);
+    rows.push([p.name,p.phone||'',p.email||'',p.occupation||'',tier(p.tierId).name,tierPct(p),p.status||'active',p.created||'',
+      p.lastBloodwork||'', nextBloodwork(p)||'', prs.map(x=>(pep(x.peptideId)||{}).name).join(' | '),
+      prs.map(nextRefill).sort()[0]||'', lifetimeSpend(p.id).toFixed(2)]);
+  });
+  download('patients-'+today()+'.csv', rows.map(r=>r.map(csvCell).join(',')).join('\n'), 'text/csv');
+}
+function demoData(){
+  const T = n => (db.tiers.find(t=>t.name===n)||db.tiers[0]).id;
+  const P = n => (db.peptides.find(p=>p.name===n)||db.peptides[0]).id;
+  const mk = (name,occ,tierName,phone,bwAgo)=>{ const p={id:uid(),name,occupation:occ,tierId:T(tierName),phone,email:'',
+    status:'active',notes:'',created:addDays(today(),-120),lastBloodwork:addDays(today(),-bwAgo)}; db.patients.push(p); return p; };
+  const a = mk('Danielle Reyes','Patrol officer — city PD','Law enforcement','(555) 214-8890',75);
+  const b = mk('Marcus Webb','Firefighter / paramedic','Fire / EMS','(555) 661-2043',95);
+  const c = mk('Priya Nair','Software engineer','Standard','(555) 908-1177',30);
+  const d = mk('Tom Ashby','Detective — county sheriff','Law enforcement','(555) 330-4412',110);
+  const e = mk('Renee Colton','Charge nurse \u2014 ICU','Healthcare worker','(555) 777-9021',20);
+  const f = mk('Kevin Doyle','Deputy \u2014 county sheriff','Law enforcement','(555) 402-6634',150);
+  const proto = (pat, pepName, startAgo, lastAgo, dose)=>db.protocols.push({id:uid(),patientId:pat.id,peptideId:P(pepName),
+    startDate:addDays(today(),-startAgo), lastFill:addDays(today(),-lastAgo), cycleDays:num(pep(P(pepName)).cycleDays), dose, status:'active', notes:''});
+  proto(a,'Semaglutide',120,26,'0.5 mg weekly');
+  proto(a,'BPC-157',90,12,'250 mcg SubQ nightly');
+  proto(b,'Tirzepatide',150,31,'5 mg weekly');
+  proto(c,'CJC-1295 / Ipamorelin',60,9,'300 mcg before bed');
+  proto(d,'BPC-157',100,33,'250 mcg twice daily');
+  proto(e,'NAD+',45,18,'100 mg weekly');
+  proto(f,'Sermorelin',180,78,'200 mcg nightly');
+  const sale = (pat, pepName, ago, qty)=>{ const pp=pep(P(pepName));
+    db.sales.push({id:uid(), date:addDays(today(),-ago), patientId:pat.id, method:'Card', note:'', paid:true, fulfilled:true, tracking:'',
+      items:[{peptideId:pp.id, qty:qty||1, unitPrice:num(pp.price), discountPct:tierPct(pat), cost:num(pp.cost)}]}); };
+  [[a,'Semaglutide',110],[a,'Semaglutide',82],[a,'Semaglutide',54],[a,'Semaglutide',26],[a,'BPC-157',40],[a,'BPC-157',12],
+   [b,'Tirzepatide',143],[b,'Tirzepatide',115],[b,'Tirzepatide',87],[b,'Tirzepatide',59],[b,'Tirzepatide',31],
+   [c,'CJC-1295 / Ipamorelin',39],[c,'CJC-1295 / Ipamorelin',9],[c,'Glutathione',20],
+   [d,'BPC-157',93],[d,'BPC-157',63],[d,'BPC-157',33],
+   [e,'NAD+',48],[e,'NAD+',18],
+   [f,'Sermorelin',168],[f,'Sermorelin',138],[f,'Sermorelin',108],[f,'Sermorelin',78]].forEach(x=>sale(x[0],x[1],x[2]));
+  db.peptides.forEach(p=>{ if(!num(p.stock)) p.stock = 2 + Math.floor(Math.random()*8); });
+  const openOrder = db.sales[db.sales.length-3]; if (openOrder){ openOrder.paid = false; }
+  const pend = db.sales[db.sales.length-1]; if (pend){ pend.fulfilled = false; }
+  save(); render(); toast('Sample data loaded');
+}
+
+/* ============================================================
+   ACTIONS
+   ============================================================ */
+document.addEventListener('click', e=>{
+  const navBtn = e.target.closest('[data-nav]');
+  if (navBtn) return go(navBtn.dataset.nav);
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.dataset.act, id = el.dataset.id;
+  if (act === 'scrim' && e.target !== el) return;
+
+  switch(act){
+    case 'scrim': case 'closemodal': closeModal(); break;
+    case 'newpatient': patientForm(); break;
+    case 'editpatient': patientForm(id); break;
+    case 'patient': openPatient(id); break;
+    case 'delpatient': confirm2('Delete patient','This removes the patient, their protocols, and their order history.',()=>{
+        withUndo('Patient deleted', ()=>{
+          db.patients = db.patients.filter(p=>p.id!==id);
+          db.protocols = db.protocols.filter(p=>p.patientId!==id);
+          db.sales = db.sales.filter(s=>s.patientId!==id); }); }); break;
+    case 'newproto': protocolForm(id); break;
+    case 'editproto': protocolForm(null,id); break;
+    case 'delproto': { const pr=db.protocols.find(x=>x.id===id); const pid=pr&&pr.patientId;
+        withUndo('Protocol removed', ()=>{ db.protocols = db.protocols.filter(x=>x.id!==id); });
+        if(pid) openPatient(pid); break; }
+    case 'endproto': { const pr=db.protocols.find(x=>x.id===id);
+        withUndo('Marked ended', ()=>{ if(pr) pr.status='ended'; }); break; }
+    case 'sheet': printSheet(id); break;
+    case 'fulfil': { const s=db.sales.find(x=>x.id===id); if(s){ s.fulfilled=true; save(); render(); toast('Marked handed off'); } break; }
+    case 'markpaid': { const s=db.sales.find(x=>x.id===id); if(s){ s.paid=true; save(); render(); toast('Marked paid'); } break; }
+    case 'horizon': horizon = num(id); render(); break;
+    case 'refill': refillForm(id); break;
+    case 'logbw': bwForm(id); break;
+    case 'remind': reminderText(id); break;
+    case 'newpeptide': peptideForm(); break;
+    case 'editpeptide': peptideForm(id); break;
+    case 'delpeptide': confirm2('Delete peptide','Past sales keep their recorded price and cost, but this peptide and any protocols using it are removed. Archiving instead keeps the history intact.',()=>{
+        withUndo('Peptide deleted', ()=>{
+          db.peptides = db.peptides.filter(p=>p.id!==id);
+          db.protocols = db.protocols.filter(p=>p.peptideId!==id); }); }); break;
+    case 'newsale': saleForm(id); break;
+    case 'delsale': confirm2('Delete order','The order comes out of revenue totals and the units go back into stock.',()=>{
+        withUndo('Order deleted', ()=>{
+          const s = db.sales.find(x=>x.id===id);
+          if (s) s.items.forEach(i=>{ const p=pep(i.peptideId); if(p){ p.stock = num(p.stock)+i.qty;
+            db.stockLog.push({id:uid(), date:today(), peptideId:i.peptideId, qty:i.qty, reason:'Order deleted \u2014 returned to stock'}); } });
+          db.sales = db.sales.filter(x=>x.id!==id); }); }); break;
+    case 'addline': { const p = db.peptides.filter(x=>x.active)[0];
+        const patient = pt((document.getElementById('salePatient')||{}).value);
+        draft.push({peptideId:p?p.id:'', qty:1, unitPrice:p?num(p.price):0, discountPct:tierPct(patient)}); renderLines(); break; }
+    case 'delline': { draft.splice(num(el.dataset.i),1); if(!draft.length) draft.push({peptideId:'',qty:1,unitPrice:0,discountPct:0}); renderLines(); break; }
+    case 'receive': receiveForm(id,'receive'); break;
+    case 'adjust': receiveForm(id,'adjust'); break;
+    case 'print': window.print(); break;
+    case 'exportsales': exportSales(); break;
+    case 'exportpatients': exportPatients(); break;
+    case 'backup': db.meta.lastBackup = today(); save();
+        download('peptide-tracker-backup-'+today()+'.json', JSON.stringify(db,null,2), 'application/json'); render(); break;
+    case 'restore': document.getElementById('restoreFile').click(); break;
+    case 'demo': demoData(); break;
+    case 'wipe': confirm2('Erase everything','Every patient, protocol, sale, and peptide will be deleted and the catalog reset. Download a backup first if you might want this back.',()=>{
+        withUndo('All data erased', ()=>{ db = seed(); }); }); break;
+    case 'savemeta': db.meta.clinic = document.getElementById('setClinic').value;
+        db.meta.defaultBwDays = num(document.getElementById('setBw').value)||90; save(); render(); toast('Settings saved'); break;
+    case 'savetiers': document.querySelectorAll('[data-tier]').forEach(i=>{ const t=tier(i.dataset.tier);
+        if(t) t[i.dataset.f] = i.dataset.f==='pct' ? num(i.value) : i.value; }); save(); render(); toast('Tiers saved'); break;
+    case 'addtier': db.tiers.push({id:uid(), name:'New tier', pct:10}); save(); render(); break;
+    case 'deltier': { if (db.tiers.length<2) return toast('Keep at least one tier');
+        const fallback = db.tiers.find(t=>t.id!==id).id;
+        db.patients.forEach(p=>{ if(p.tierId===id) p.tierId=fallback; });
+        db.tiers = db.tiers.filter(t=>t.id!==id); save(); render(); toast('Tier removed'); break; }
+  }
+});
+
+/* live edits inside the sale modal */
+document.addEventListener('input', e=>{
+  const t = e.target;
+  if (t.dataset && t.dataset.i !== undefined && t.dataset.k){
+    draft[num(t.dataset.i)][t.dataset.k] = t.dataset.k==='peptideId' ? t.value : num(t.value);
+    if (t.dataset.k==='peptideId'){ const p=pep(t.value); if(p) draft[num(t.dataset.i)].unitPrice = num(p.price); renderLines(); }
+    else renderLines();
+  }
+  if (t.id === 'salePatient'){ const p = pt(t.value); draft.forEach(l=>l.discountPct = tierPct(p)); renderLines(); }
+  if (t.id === 'q'){ query = t.value.trim(); if(['patients','peptides','sales'].includes(route)) render();
+    else if (query){ route='patients'; render(); document.getElementById('q').value=query; document.getElementById('q').focus(); } }
+});
+document.addEventListener('keydown', e=>{
+  if (e.key === 'Escape') closeModal();
+  if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA'){
+    e.preventDefault(); document.getElementById('q').focus(); }
+});
+document.addEventListener('change', e=>{
+  if (e.target.id === 'salesMonth'){ salesMonth = e.target.value; render(); return; }
+  if (e.target.id === 'salesStatus'){ salesStatus = e.target.value; render(); return; }
+  if (e.target.id === 'restoreFile' && e.target.files[0]){
+    const r = new FileReader();
+    r.onload = () => { try { const d = JSON.parse(r.result);
+        if (!d.patients || !d.peptides) throw 0;
+        db = Object.assign(seed(), d); save(); render(); toast('Backup restored');
+      } catch(err){ toast('That file isn\u2019t a valid backup'); } };
+    r.readAsText(e.target.files[0]); e.target.value='';
+  }
+});
+
+/* ---------- boot ---------- */
+(async function init(){
+  db = await Store.get();
+  if (!db || !db.peptides) { db = seed(); await Store.set(db); }
+  db.stockLog = db.stockLog || []; db.meta = db.meta || {clinic:'Demo Practice', defaultBwDays:90};
+  /* migrate records written by earlier versions */
+  db.sales.forEach(s=>{ if (s.paid === undefined) s.paid = true; if (s.fulfilled === undefined) s.fulfilled = true; });
+  db.peptides.forEach(p=>{ if (p.active === undefined) p.active = true; });
+  save();
+  render();
+})();
+</script>
+</body>
+</html>
